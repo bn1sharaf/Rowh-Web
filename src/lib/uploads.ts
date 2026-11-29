@@ -1,0 +1,23 @@
+import "server-only";
+import path from "path";
+import { mkdir, writeFile } from "fs/promises";
+import { randomBytes } from "crypto";
+import sharp from "sharp";
+
+export const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || "./uploads");
+const MAX_BYTES = 12 * 1024 * 1024;
+const OK_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif"];
+
+/** Validates, resizes (max 1800px) and re-encodes to WebP. Returns the public URL. */
+export async function saveImage(file: File) {
+  if (!OK_TYPES.includes(file.type)) throw new Error("نوع الملف غير مدعوم، استخدمي JPG أو PNG أو WebP");
+  if (file.size > MAX_BYTES) throw new Error("حجم الصورة أكبر من 12 ميجابايت");
+  const buf = Buffer.from(await file.arrayBuffer());
+  const out = await sharp(buf, { failOn: "error" }).rotate().resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+  const d = new Date();
+  const sub = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const name = `${randomBytes(8).toString("hex")}.webp`;
+  await mkdir(path.join(UPLOAD_DIR, sub), { recursive: true });
+  await writeFile(path.join(UPLOAD_DIR, sub, name), out);
+  return `/uploads/${sub}/${name}`;
+}
