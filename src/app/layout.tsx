@@ -10,6 +10,8 @@ const latin = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "6
 
 import { SITE_URL } from "@/lib/site";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
   return {

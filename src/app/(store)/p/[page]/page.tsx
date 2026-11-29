@@ -14,10 +14,6 @@ const PAGES: Record<string, { title: string; key?: SettingKey; description: stri
   contact: { title: "تواصلي معنا", description: "تواصلي مع روح عبر واتساب أو انستقرام." },
 };
 
-export function generateStaticParams() {
-  return Object.keys(PAGES).map((page) => ({ page }));
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ page: string }> }): Promise<Metadata> {
   const p = PAGES[(await params).page];
   return p ? { title: p.title, description: p.description, alternates: { canonical: `/p/${(await params).page}` } } : {};

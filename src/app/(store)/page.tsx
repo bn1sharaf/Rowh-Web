@@ -9,7 +9,6 @@ import { Newsletter } from "@/components/store/Newsletter";
 import { ScrollHero } from "@/components/store/ScrollHero";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 60;
 
 export default async function Home() {
   const [s, categories, best, fresh, banners, testimonials] = await Promise.all([

@@ -7,6 +7,9 @@ import { WhatsAppFloat } from "@/components/store/WhatsAppFloat";
 import { getSettings } from "@/lib/settings";
 import { db } from "@/lib/db";
 
+// Rendered per request: always shows live prices, stock and settings, and the build needs no database.
+export const dynamic = "force-dynamic";
+
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [s, cats] = await Promise.all([getSettings(), db.category.findMany({ where: { visible: true }, orderBy: { sortOrder: "asc" }, select: { name: true, slug: true } })]);
   return (
