@@ -1,8 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Aref_Ruqaa, Readex_Pro, Reem_Kufi } from "next/font/google";
-import { Announcement } from "@/components/announcement";
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
 import { Providers } from "@/components/providers";
 import { getDictionary } from "@/lib/i18n/server";
 import { jsonLd, siteUrl } from "@/lib/seo";
@@ -53,10 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {t.nav.skip}
         </a>
         <Providers locale={locale}>
-          <Announcement text={locale === "ar" ? settings.announcementAr : settings.announcementEn} />
-          <Header />
-          <main id="main">{children}</main>
-          <Footer />
+          {children}
         </Providers>
         <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(orgLd)} />
       </body>

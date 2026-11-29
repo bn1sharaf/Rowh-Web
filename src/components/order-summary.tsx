@@ -14,6 +14,15 @@ export function Totals({ priced }: { priced: PricedCart }) {
         <span className="text-muted">{t.cart.subtotal}</span>
         <span>{formatPrice(priced.subtotal, locale)}</span>
       </div>
+      {priced.discount > 0 && (
+        <div className="flex justify-between text-sage">
+          <span>
+            {t.cart.discount}
+            {priced.coupon && <span dir="ltr" className="ms-1 text-xs">({priced.coupon.code})</span>}
+          </span>
+          <span>− {formatPrice(priced.discount, locale)}</span>
+        </div>
+      )}
       <div className="flex justify-between">
         <span className="text-muted">{t.cart.shipping}</span>
         <span>{priced.shippingFee ? formatPrice(priced.shippingFee, locale) : t.cart.shippingFree}</span>

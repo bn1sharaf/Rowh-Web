@@ -31,43 +31,44 @@ model Category {
 }
 
 model Product {
-  id                    String             @id @default(cuid())
-  slug                  String             @unique
-  sku                   String             @unique
-  nameAr                String
-  nameEn                String
-  shortAr               String             @default("")
-  shortEn               String             @default("")
-  descriptionAr         String             @default("")
-  descriptionEn         String             @default("")
+  id                  String            @id @default(cuid())
+  slug                String            @unique
+  sku                 String            @unique
+  nameAr              String
+  nameEn              String
+  shortAr             String            @default("")
+  shortEn             String            @default("")
+  descriptionAr       String            @default("")
+  descriptionEn       String            @default("")
   /// JSON array of { labelAr, labelEn, valueAr, valueEn }
-  specs                 String             @default("[]")
-  price                 Int
-  salePrice             Int?
-  stock                 Int                @default(0)
-  active                Boolean            @default(true)
-  featured              Boolean            @default(false)
-  isNew                 Boolean            @default(false)
-  soldCount             Int                @default(0)
+  specs               String            @default("[]")
+  price               Int
+  salePrice           Int?
+  stock               Int               @default(0)
+  active              Boolean           @default(true)
+  featured            Boolean           @default(false)
+  isNew               Boolean           @default(false)
+  soldCount           Int               @default(0)
   // Embroidery personalisation, configured per product
-  embroideryEnabled     Boolean            @default(false)
-  embroideryMaxLength   Int                @default(20)
-  embroideryPrice       Int                @default(0)
-  embroideryNoteAr      String             @default("")
-  embroideryNoteEn      String             @default("")
-  prepDays              Int                @default(2)
-  embroideryPrepDays    Int                @default(4)
-  seoTitleAr            String?
-  seoTitleEn            String?
-  seoDescAr             String?
-  seoDescEn             String?
-  keywords              String             @default("")
-  images                ProductImage[]
-  variants              ProductVariant[]
-  categories            ProductCategory[]
-  orderItems            OrderItem[]
-  createdAt             DateTime           @default(now())
-  updatedAt             DateTime           @updatedAt
+  embroideryEnabled   Boolean           @default(false)
+  embroideryMaxLength Int               @default(20)
+  embroideryPrice     Int               @default(0)
+  embroideryNoteAr    String            @default("")
+  embroideryNoteEn    String            @default("")
+  prepDays            Int               @default(2)
+  embroideryPrepDays  Int               @default(4)
+  seoTitleAr          String?
+  seoTitleEn          String?
+  seoDescAr           String?
+  seoDescEn           String?
+  keywords            String            @default("")
+  images              ProductImage[]
+  variants            ProductVariant[]
+  categories          ProductCategory[]
+  orderItems          OrderItem[]
+  stockAdjustments    StockAdjustment[]
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 }
 
 model ProductCategory {
@@ -104,28 +105,65 @@ model ProductVariant {
 }
 
 model Order {
-  id            String      @id @default(cuid())
-  number        String      @unique
-  status        String      @default("NEW") // NEW, PENDING_CONFIRMATION, CONFIRMED, PREPARING, READY, SHIPPED, DELIVERED, CANCELLED
-  paymentMethod String      @default("COD")
+  id            String         @id @default(cuid())
+  number        String         @unique
+  status        String         @default("NEW") // see src/lib/order-status.ts
+  paymentMethod String         @default("COD")
+  customerId    String?
+  customer      Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
   customerName  String
   phone         String
   city          String
   district      String
   address       String
-  notes         String      @default("")
+  notes         String         @default("")
   subtotal      Int
   shippingFee   Int
-  discount      Int         @default(0)
+  discount      Int            @default(0)
+  couponCode    String?
   total         Int
-  locale        String      @default("ar")
-  internalNotes String      @default("")
+  locale        String         @default("ar")
   items         OrderItem[]
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  history       OrderHistory[]
+  internalNotes OrderNote[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([phone])
   @@index([status])
+  @@index([createdAt])
+}
+
+model OrderHistory {
+  id        String   @id @default(cuid())
+  orderId   String
+  status    String
+  note      String   @default("")
+  by        String   @default("system")
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model OrderNote {
+  id        String   @id @default(cuid())
+  orderId   String
+  body      String
+  by        String
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique
+  city      String   @default("")
+  district  String   @default("")
+  address   String   @default("")
+  notes     String   @default("")
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model OrderItem {
@@ -160,4 +198,71 @@ model Subscriber {
 model Setting {
   key   String @id
   value String
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    @default("STAFF") // OWNER | MANAGER | STAFF
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model StockAdjustment {
+  id        String   @id @default(cuid())
+  productId String
+  variantId String?
+  change    Int
+  resulting Int
+  reason    String
+  by        String   @default("system")
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model Coupon {
+  id         String    @id @default(cuid())
+  code       String    @unique
+  type       String    @default("PERCENT") // PERCENT (value = %) | FIXED (value in halalas)
+  value      Int
+  minOrder   Int       @default(0)
+  expiresAt  DateTime?
+  usageLimit Int?
+  usedCount  Int       @default(0)
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+}
+
+/// Homepage promotional banners, edited from the dashboard.
+model Banner {
+  id         String   @id @default(cuid())
+  titleAr    String
+  titleEn    String   @default("")
+  subtitleAr String   @default("")
+  subtitleEn String   @default("")
+  image      String?
+  link       String   @default("/shop")
+  ctaAr      String   @default("تسوّقي الآن")
+  ctaEn      String   @default("Shop now")
+  active     Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+/// Real customer reviews entered by the owner. The homepage section only shows when at least one is active.
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  city      String   @default("")
+  body      String
+  rating    Int      @default(5)
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
 }

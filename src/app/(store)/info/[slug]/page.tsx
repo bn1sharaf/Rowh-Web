@@ -13,6 +13,7 @@ const PAGES = {
   shipping: { key: "shipping" as const },
   returns: { key: "returns" as const },
   privacy: { key: "privacy" as const },
+  terms: { key: "terms" as const },
 };
 type Slug = keyof typeof PAGES;
 
@@ -25,6 +26,10 @@ const defaults: Record<Slug, { ar: string; en: string }> = {
     ar: "يسعدنا استبدال المنتج إن وصلكِ بعيب في الصنع، بشرط التواصل معنا خلال ثلاثة أيام من الاستلام. المنتجات المطرّزة بالاسم مصنوعة خصيصاً لكِ، لذلك لا يمكن استرجاعها إلا في حال وجود عيب.",
     en: "We’re happy to replace a product that arrives with a manufacturing fault if you contact us within three days of delivery. Name-embroidered products are made just for you, so they can only be returned if faulty.",
   },
+  terms: {
+    ar: "باستخدامك متجر روح وإتمامك الطلب فأنتِ توافقين على هذه الشروط. الأسعار بالريال السعودي وتشمل ما يُذكر في صفحة المنتج. الدفع عند الاستلام. نؤكد كل طلب مع العميلة عبر واتساب أو اتصال قبل التجهيز، ويحق لنا إلغاء الطلب إذا تعذّر التواصل. المنتجات المطرّزة بالاسم تُصنع خصيصاً ولا تُسترجع إلا في حال وجود عيب.",
+    en: "By using Rowh and placing an order you agree to these terms. Prices are in Saudi riyals as shown on each product. Payment is cash on delivery. We confirm every order with you on WhatsApp or by phone before preparing it, and may cancel an order if we can’t reach you. Name-embroidered products are made to order and can only be returned if faulty.",
+  },
   privacy: {
     ar: "نستخدم بياناتك (الاسم، الجوال، العنوان) لتجهيز طلبك وتوصيله والتواصل معكِ بخصوصه فقط، ولا نشاركها مع أي جهة سوى شركة الشحن.",
     en: "We use your details (name, mobile, address) only to prepare, deliver and contact you about your order, and share them with no one except the delivery company.",
@@ -35,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const { t } = await getDictionary();
   if (!(slug in PAGES)) return {};
-  const title = { shipping: t.footer.shipping, returns: t.footer.returns, privacy: t.footer.privacy }[slug as Slug];
+  const title = { shipping: t.footer.shipping, returns: t.footer.returns, privacy: t.footer.privacy, terms: t.footer.terms }[slug as Slug];
   return { title, alternates: { canonical: `/info/${slug}` } };
 }
 
@@ -46,7 +51,7 @@ export default async function InfoPage({ params }: { params: Promise<{ slug: str
   const { locale, t } = await getDictionary();
   const row = await prisma.setting.findUnique({ where: { key: `policy_${s}_${locale}` } });
   const settings = await getSettings();
-  const title = { shipping: t.footer.shipping, returns: t.footer.returns, privacy: t.footer.privacy }[s];
+  const title = { shipping: t.footer.shipping, returns: t.footer.returns, privacy: t.footer.privacy, terms: t.footer.terms }[s];
   const body = row?.value || defaults[s][locale];
   return (
     <div className="container-x max-w-3xl pt-8 md:pt-12">

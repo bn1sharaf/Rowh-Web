@@ -37,6 +37,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     ...lines,
     "",
     `${t.cart.subtotal}: ${formatPrice(order.subtotal, locale)}`,
+    order.discount ? `${t.cart.discount}${order.couponCode ? ` (${order.couponCode})` : ""}: −${formatPrice(order.discount, locale)}` : null,
     `${t.cart.shipping}: ${order.shippingFee ? formatPrice(order.shippingFee, locale) : t.cart.shippingFree}`,
     `${t.order.waTotal}: ${formatPrice(order.total, locale)}`,
     "",
@@ -108,6 +109,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <dt className="text-muted">{t.cart.subtotal}</dt>
             <dd>{formatPrice(order.subtotal, locale)}</dd>
           </div>
+          {order.discount > 0 && (
+            <div className="flex justify-between text-sage">
+              <dt>{t.cart.discount}</dt>
+              <dd>− {formatPrice(order.discount, locale)}</dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="text-muted">{t.cart.shipping}</dt>
             <dd>{order.shippingFee ? formatPrice(order.shippingFee, locale) : t.cart.shippingFree}</dd>

@@ -8,15 +8,18 @@ import { ProductCard } from "@/components/product-card";
 import { getCategories, listProducts } from "@/lib/catalog";
 import { pick } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/server";
+import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 
 export default async function HomePage() {
   const { locale, t } = await getDictionary();
-  const [categories, best, fresh, settings] = await Promise.all([
+  const [categories, best, fresh, settings, banners, reviews] = await Promise.all([
     getCategories(),
     listProducts({ sort: "best" }, locale),
     listProducts({ category: "new-arrivals" }, locale),
     getSettings(),
+    prisma.banner.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, take: 2 }),
+    prisma.testimonial.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, take: 6 }),
   ]);
   const bestShown = best.slice(0, 4);
   const newFeature = fresh[0];
@@ -28,8 +31,8 @@ export default async function HomePage() {
       <section className="overflow-hidden">
         <div className="container-x grid items-center gap-10 pb-16 pt-8 md:grid-cols-[1.05fr_1fr] md:gap-16 md:pb-24 md:pt-14">
           <div className="max-w-xl">
-            <h1 className="rise font-display text-[2.4rem] leading-[1.25] text-plum-900 sm:text-5xl lg:text-[3.6rem]">{t.home.heroTitle}</h1>
-            <p className="rise rise-2 mt-6 max-w-md text-lg leading-9 text-muted">{t.home.heroBody}</p>
+            <h1 className="rise font-display text-[2.4rem] leading-[1.25] text-plum-900 sm:text-5xl lg:text-[3.6rem]">{(locale === "ar" ? settings.heroTitleAr : settings.heroTitleEn) || t.home.heroTitle}</h1>
+            <p className="rise rise-2 mt-6 max-w-md text-lg leading-9 text-muted">{(locale === "ar" ? settings.heroBodyAr : settings.heroBodyEn) || t.home.heroBody}</p>
             <div className="rise rise-3 mt-9 flex flex-wrap gap-3">
               <Link href="/c/name-embroidered-mats" className="btn btn-primary">
                 {t.home.heroCta}
@@ -135,6 +138,23 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Promotional banners (managed from the dashboard) */}
+      {banners.length > 0 && (
+        <section aria-label={locale === "ar" ? "عروض" : "Offers"} className={`container-x grid gap-4 pb-16 ${banners.length > 1 ? "md:grid-cols-2" : ""}`}>
+          {banners.map((b) => (
+            <Link key={b.id} href={b.link || "/shop"} className="group relative flex min-h-64 items-end overflow-hidden rounded-[2rem] bg-plum-900 p-8 text-paper">
+              {b.image && <Image src={b.image} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover opacity-60 transition duration-700 group-hover:scale-105" />}
+              <div className="absolute inset-0 bg-gradient-to-t from-plum-950/80 to-transparent" />
+              <div className="relative max-w-md">
+                <h2 className="font-display text-2xl text-paper md:text-3xl">{pick(b, "title", locale)}</h2>
+                {pick(b, "subtitle", locale) && <p className="mt-2 text-plum-100/90">{pick(b, "subtitle", locale)}</p>}
+                <span className="btn btn-light mt-5 min-h-10 text-sm">{pick(b, "cta", locale)}</span>
+              </div>
+            </Link>
+          ))}
+        </section>
+      )}
+
       {/* New arrival feature */}
       {newFeature && (
         <section aria-labelledby="new-h" className="bg-blush/45">
@@ -192,6 +212,30 @@ export default async function HomePage() {
           <figcaption className="mt-6 text-sm text-muted">{t.home.quoteSource}</figcaption>
         </figure>
       </section>
+
+      {/* Customer reviews: only real ones, entered by the owner in the dashboard */}
+      {reviews.length > 0 && (
+        <section aria-labelledby="rev-h" className="container-x pt-20 md:pt-28">
+          <h2 id="rev-h" className="font-display text-2xl md:text-3xl">
+            {t.home.reviewsTitle}
+          </h2>
+          <ul className="no-scrollbar -mx-4 mt-8 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
+            {reviews.map((r) => (
+              <li key={r.id} className="w-[80vw] shrink-0 snap-start rounded-[1.75rem] bg-paper p-6 sm:w-80 md:w-auto">
+                <p className="text-gold" aria-label={`${r.rating}/5`}>
+                  {"★".repeat(r.rating)}
+                  <span className="text-line">{"★".repeat(5 - r.rating)}</span>
+                </p>
+                <blockquote className="mt-3 leading-8 text-ink/85">{r.body}</blockquote>
+                <p className="mt-4 text-sm text-muted">
+                  {r.name}
+                  {r.city && <span>، {r.city}</span>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Gift inspiration */}
       <section aria-labelledby="insp-h" className="container-x py-20 md:py-28">
