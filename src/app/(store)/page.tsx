@@ -6,6 +6,7 @@ import { findProducts } from "@/lib/catalog";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { Icon } from "@/components/ui/Icon";
 import { Newsletter } from "@/components/store/Newsletter";
+import { ScrollHero } from "@/components/store/ScrollHero";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60;
@@ -20,7 +21,6 @@ export default async function Home() {
     db.testimonial.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, take: 6 }),
   ]);
   const promos = banners.filter((b) => b.placement === "PROMO");
-  const [l1, ...lRest] = s.heroTitle.split("\n");
 
   const orgLd = {
     "@context": "https://schema.org",
@@ -42,35 +42,8 @@ export default async function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
 
-      {/* HERO */}
-      <section className="relative isolate overflow-hidden bg-sand">
-        <picture>
-          <source media="(max-width: 767px)" srcSet="/media/hero-mobile.webp" />
-          <source media="(max-width: 1400px)" srcSet="/media/hero-1200.webp" />
-          <img src="/media/hero-2400.webp" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover object-left md:object-center" fetchPriority="high" />
-        </picture>
-        {/* legibility: scrim from the text side */}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#f6ede3] via-[#f6ede3]/70 to-transparent md:bg-gradient-to-l md:from-[#f7efe5] md:via-[#f7efe5]/80 md:to-transparent" />
-        <div className="container-x flex min-h-[calc(100svh-104px)] items-end pb-14 pt-56 md:min-h-[640px] md:items-center md:py-24 lg:min-h-[720px]">
-          <div className="max-w-xl animate-rise">
-            <p className="eyebrow">{s.heroEyebrow}</p>
-            <h1 className="mt-4 font-display text-[40px] leading-[1.25] text-plum-800 sm:text-5xl sm:leading-[1.2] lg:text-[64px]">
-              {l1}
-              {lRest.length > 0 && <span className="block text-plum-600/90">{lRest.join(" ")}</span>}
-            </h1>
-            <p className="mt-5 max-w-md text-[16.5px] leading-8 text-ink-soft">{s.heroSubtitle}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={s.heroCtaLink || "/shop"} className="btn-primary px-8 py-3.5 text-base">{s.heroCta}</Link>
-              <Link href="/shop" className="btn-outline bg-white/60 px-7 py-3.5 text-base backdrop-blur">كل المنتجات</Link>
-            </div>
-          </div>
-          <div className="pointer-events-none absolute bottom-12 left-[8%] z-10 hidden w-[210px] animate-rise lg:block xl:left-[11%]" style={{ animationDelay: ".25s" }}>
-            <div className="relative aspect-[3/4] overflow-hidden arch shadow-[0_30px_60px_-20px_rgba(54,8,41,.45)] ring-[6px] ring-white">
-              <Image src="/media/mat-ivory-2.webp" alt="سجادة صلاة عاجية مطرزة بغصن وردي" fill sizes="230px" className="object-cover" priority />
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* HERO: scroll-scrubbed film on desktop, designed still on phones */}
+      <ScrollHero eyebrow={s.heroEyebrow} title={s.heroTitle} subtitle={s.heroSubtitle} cta={s.heroCta} ctaLink={s.heroCtaLink} videoBytes={3608720} />
 
       {/* TRUST STRIP */}
       <section className="border-b border-sand-200 bg-white">

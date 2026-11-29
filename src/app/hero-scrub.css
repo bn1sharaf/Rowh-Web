@@ -1,0 +1,104 @@
+/*!
+ * Rowh scroll hero. Engineering floor from the 10K Websites template
+ * (hero-scrub.css v0.1.0), re-tokened for Rowh's light ivory world:
+ * plum type over warm footage, so the scrims are ivory washes, not dark ones.
+ */
+:root{
+  --hs-ink:#4A0C3A;
+  --hs-ink-soft:#5E4D57;
+  --hs-wash:247,239,229;            /* ivory sampled from the footage grade */
+  --hs-tshadow:0 1px 1px rgba(var(--hs-wash),.9),0 2px 14px rgba(var(--hs-wash),.85),0 8px 40px rgba(var(--hs-wash),.75);
+  --hs-ease:cubic-bezier(.22,.61,.36,1);
+}
+
+html,body{overflow-x:hidden;overflow-x:clip}
+body.paused *,body.paused *::before,body.paused *::after{animation-play-state:paused!important}
+
+/* ------------------------------------------------------------------ hero */
+#hero{position:relative;height:400vh}
+#hero-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate;background:#EFE3D6}
+
+#hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  opacity:0;transition:opacity .6s var(--hs-ease);will-change:transform;transform:translateZ(0)}
+#hero-stage.video-ready #hero-video{opacity:1}
+#hero-stage.video-failed #hero-video{display:none}
+
+.poster{position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat}
+
+/* LAYER 1: an always-on ivory wash from the text side (right, in RTL). */
+.scrim{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to left,rgba(var(--hs-wash),.78) 0%,rgba(var(--hs-wash),.45) 32%,rgba(var(--hs-wash),0) 58%)}
+
+.ring{position:absolute;bottom:2.25rem;left:50%;transform:translateX(-50%);
+  width:44px;height:44px;color:var(--hs-ink);opacity:.55;transition:opacity .4s var(--hs-ease)}
+.ring circle{transition:stroke-dashoffset .12s linear}
+#hero-stage.video-ready .ring{opacity:0;pointer-events:none}
+.ring.is-failed{opacity:0}
+
+/* ------------------------------------------------------------------ bands */
+.band{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;
+  padding:6rem clamp(1.5rem,7vw,7.5rem) 4rem;pointer-events:none;text-shadow:var(--hs-tshadow);color:var(--hs-ink)}
+.band a,.band button{pointer-events:auto;text-shadow:none}
+
+/* LAYER 2: a per-band ivory pool behind the words, deepening with --k. */
+.band::before{content:"";position:absolute;inset:-4% -6% -4% 38%;pointer-events:none;
+  opacity:calc(.25 + .75*var(--k,1));
+  background:radial-gradient(ellipse 70% 58% at 62% 50%,
+    rgba(var(--hs-wash),.72) 0%,rgba(var(--hs-wash),.46) 48%,rgba(var(--hs-wash),0) 76%)}
+.band > *{position:relative;max-width:40rem}
+
+.split .w{display:inline-block;white-space:pre}
+
+/* entrance: word-by-word rise into a staged settle */
+[data-entrance="settle"] .w{
+  --kc:clamp(0,(var(--k,0) - var(--th,0))*2.8,1);opacity:var(--kc);
+  transform:translateY(calc((1 - var(--kc))*22px))}
+[data-entrance="settle"] .sub{--ks:clamp(0,(var(--k,0) - .55)*4,1);
+  opacity:var(--ks);transform:translateY(calc((1 - var(--ks))*14px))}
+[data-entrance="settle"] .cta{--kb:clamp(0,(var(--k,0) - .7)*5,1);
+  opacity:var(--kb);transform:translateY(calc((1 - var(--kb))*14px))}
+
+/* entrance: approach from depth, echoing the camera's forward push */
+[data-entrance="approach"] .w{
+  --kc:clamp(0,(var(--k,0) - var(--th,0))*2.6,1);opacity:var(--kc);
+  transform:scale(calc(0.86 + 0.14*var(--kc)))}
+[data-entrance="approach"] .sub{--ks:clamp(0,(var(--k,0) - .5)*3,1);opacity:var(--ks)}
+
+/* the scroll cue inside band one */
+.cue{position:absolute;bottom:2rem;right:50%;transform:translateX(50%);display:flex;flex-direction:column;align-items:center;gap:.4rem;
+  font-size:13px;letter-spacing:.06em;color:var(--hs-ink);text-shadow:none}
+.cue i{display:block;width:1px;height:34px;background:linear-gradient(var(--hs-ink),transparent);animation:cue 1.8s var(--hs-ease) infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ------------------------------------------------- the five static gates */
+/* CHARACTER-FOR-CHARACTER identical to GATES in hero-scrub.js. */
+.static-hero{display:none}
+
+@media (max-width: 720px){
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
+}
+@media (orientation: portrait) and (max-width: 1024px){
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
+}
+@media (orientation: portrait) and (pointer: coarse){
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
+}
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 560px){
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
+}
+
+@media (max-height:560px){.cue{display:none}}
+
+@media (prefers-reduced-motion: reduce){
+  .split .w{opacity:1;transform:none}
+  .cue i{animation:none}
+}
+.is-pinned .split .w{opacity:1;transform:none}
