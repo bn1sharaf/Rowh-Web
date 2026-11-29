@@ -18,6 +18,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Vendored scroll-hero engine (10K Websites template), kept as shipped.
+      "src/lib/hero-scrub.js",
     ],
   },
 ];
