@@ -1,22 +1,22 @@
 import type { MetadataRoute } from "next";
-import { db } from "@/lib/db";
-import { SITE_URL } from "@/lib/site";
+import { virtualCollections } from "@/lib/catalog";
+import { prisma } from "@/lib/db";
+import { siteUrl } from "@/lib/seo";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, cats] = await Promise.all([
-    db.product.findMany({ where: { active: true }, select: { slug: true, updatedAt: true, images: { select: { url: true }, take: 3, orderBy: { sortOrder: "asc" } } } }),
-    db.category.findMany({ where: { visible: true }, select: { slug: true, createdAt: true } }),
+  const base = siteUrl();
+  const [products, categories] = await Promise.all([
+    prisma.product.findMany({ where: { active: true }, select: { slug: true, updatedAt: true, images: { select: { url: true }, orderBy: { sortOrder: "asc" } } } }),
+    prisma.category.findMany({ where: { visible: true }, select: { slug: true, updatedAt: true } }),
   ]);
-  const abs = (u: string) => (u.startsWith("http") ? u : SITE_URL + u);
   return [
-    { url: SITE_URL, changeFrequency: "daily", priority: 1 },
-    { url: `${SITE_URL}/shop`, changeFrequency: "daily", priority: 0.9 },
-    ...cats.map((c) => ({ url: `${SITE_URL}/category/${c.slug}`, changeFrequency: "weekly" as const, priority: 0.8 })),
-    { url: `${SITE_URL}/category/best-sellers`, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${SITE_URL}/category/new-arrivals`, changeFrequency: "weekly", priority: 0.7 },
-    ...products.map((p) => ({ url: `${SITE_URL}/product/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "weekly" as const, priority: 0.8, images: p.images.map((i) => abs(i.url)) })),
-    ...["about", "shipping", "returns", "privacy", "terms", "contact"].map((p) => ({ url: `${SITE_URL}/p/${p}`, changeFrequency: "monthly" as const, priority: 0.3 })),
+    { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
+    { url: `${base}/shop`, changeFrequency: "weekly", priority: 0.8 },
+    ...categories.map((c) => ({ url: `${base}/c/${c.slug}`, lastModified: c.updatedAt, changeFrequency: "weekly" as const, priority: 0.8 })),
+    ...Object.keys(virtualCollections).map((s) => ({ url: `${base}/c/${s}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+    ...products.map((p) => ({ url: `${base}/p/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "weekly" as const, priority: 0.9, images: p.images.map((i) => `${base}${i.url}`) })),
+    ...["shipping", "returns", "privacy"].map((s) => ({ url: `${base}/info/${s}`, changeFrequency: "yearly" as const, priority: 0.2 })),
   ];
 }

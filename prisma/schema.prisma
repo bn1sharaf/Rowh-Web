@@ -1,3 +1,7 @@
+// Rowh store database schema.
+// SQLite for local development; switch `provider` to "postgresql" for production
+// (see README). All money values are stored in halalas (SAR x 100) as integers.
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,207 +11,142 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model AdminUser {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String
-  passwordHash String
-  role         String   @default("STAFF") // OWNER | MANAGER | STAFF
-  active       Boolean  @default(true)
-  lastLoginAt  DateTime?
-  createdAt    DateTime @default(now())
-}
-
 model Category {
-  id             String    @id @default(cuid())
-  name           String
-  slug           String    @unique
-  description    String    @default("")
-  image          String?
-  seoTitle       String?
-  seoDescription String?
-  visible        Boolean   @default(true)
-  sortOrder      Int       @default(0)
-  products       Product[]
-  createdAt      DateTime  @default(now())
+  id            String            @id @default(cuid())
+  slug          String            @unique
+  nameAr        String
+  nameEn        String
+  descriptionAr String            @default("")
+  descriptionEn String            @default("")
+  image         String?
+  seoTitleAr    String?
+  seoTitleEn    String?
+  seoDescAr     String?
+  seoDescEn     String?
+  visible       Boolean           @default(true)
+  sortOrder     Int               @default(0)
+  products      ProductCategory[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 }
 
 model Product {
-  id                     String           @id @default(cuid())
-  name                   String
-  slug                   String           @unique
-  shortDescription       String           @default("")
-  description            String           @default("")
-  specs                  String           @default("[]") // JSON [{label,value}]
-  price                  Float
-  salePrice              Float?
-  sku                    String?          @unique
-  stock                  Int              @default(0)
-  lowStockThreshold      Int              @default(3)
-  featured               Boolean          @default(false)
-  active                 Boolean          @default(true)
-  isNew                  Boolean          @default(true)
-  embroideryEnabled      Boolean          @default(false)
-  embroideryPrice        Float            @default(0)
-  embroideryMaxLength    Int              @default(20)
-  embroideryInstructions String           @default("")
-  prepDays               Int              @default(2)
-  seoTitle               String?
-  seoDescription         String?
-  keywords               String?
-  soldCount              Int              @default(0)
-  categories             Category[]
-  images                 ProductImage[]
-  variants               ProductVariant[]
-  stockAdjustments       StockAdjustment[]
-  createdAt              DateTime         @default(now())
-  updatedAt              DateTime         @updatedAt
+  id                    String             @id @default(cuid())
+  slug                  String             @unique
+  sku                   String             @unique
+  nameAr                String
+  nameEn                String
+  shortAr               String             @default("")
+  shortEn               String             @default("")
+  descriptionAr         String             @default("")
+  descriptionEn         String             @default("")
+  /// JSON array of { labelAr, labelEn, valueAr, valueEn }
+  specs                 String             @default("[]")
+  price                 Int
+  salePrice             Int?
+  stock                 Int                @default(0)
+  active                Boolean            @default(true)
+  featured              Boolean            @default(false)
+  isNew                 Boolean            @default(false)
+  soldCount             Int                @default(0)
+  // Embroidery personalisation, configured per product
+  embroideryEnabled     Boolean            @default(false)
+  embroideryMaxLength   Int                @default(20)
+  embroideryPrice       Int                @default(0)
+  embroideryNoteAr      String             @default("")
+  embroideryNoteEn      String             @default("")
+  prepDays              Int                @default(2)
+  embroideryPrepDays    Int                @default(4)
+  seoTitleAr            String?
+  seoTitleEn            String?
+  seoDescAr             String?
+  seoDescEn             String?
+  keywords              String             @default("")
+  images                ProductImage[]
+  variants              ProductVariant[]
+  categories            ProductCategory[]
+  orderItems            OrderItem[]
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+}
+
+model ProductCategory {
+  productId  String
+  categoryId String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
 }
 
 model ProductImage {
   id        String  @id @default(cuid())
   productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   url       String
-  alt       String  @default("")
+  altAr     String  @default("")
+  altEn     String  @default("")
   sortOrder Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
 model ProductVariant {
   id         String  @id @default(cuid())
   productId  String
-  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  name       String  // e.g. "عاجي"
+  nameAr     String
+  nameEn     String
   colorHex   String?
-  priceDelta Float   @default(0)
+  sku        String  @unique
+  priceDelta Int     @default(0)
   stock      Int     @default(0)
-  sku        String?
   active     Boolean @default(true)
   sortOrder  Int     @default(0)
-}
-
-model StockAdjustment {
-  id        String   @id @default(cuid())
-  productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  variantId String?
-  change    Int
-  resulting Int
-  reason    String
-  by        String   @default("system")
-  createdAt DateTime @default(now())
-}
-
-model Customer {
-  id        String   @id @default(cuid())
-  name      String
-  phone     String   @unique
-  city      String   @default("")
-  district  String   @default("")
-  address   String   @default("")
-  notes     String   @default("")
-  orders    Order[]
-  createdAt DateTime @default(now())
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
 model Order {
-  id            String        @id @default(cuid())
-  number        String        @unique
-  accessToken   String
-  customerId    String?
-  customer      Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  id            String      @id @default(cuid())
+  number        String      @unique
+  status        String      @default("NEW") // NEW, PENDING_CONFIRMATION, CONFIRMED, PREPARING, READY, SHIPPED, DELIVERED, CANCELLED
+  paymentMethod String      @default("COD")
   customerName  String
   phone         String
   city          String
   district      String
   address       String
-  notes         String        @default("")
-  subtotal      Float
-  embroideryFee Float         @default(0)
-  shippingFee   Float         @default(0)
-  discount      Float         @default(0)
-  total         Float
-  couponCode    String?
-  paymentMethod String        @default("COD")
-  status        String        @default("NEW")
+  notes         String      @default("")
+  subtotal      Int
+  shippingFee   Int
+  discount      Int         @default(0)
+  total         Int
+  locale        String      @default("ar")
+  internalNotes String      @default("")
   items         OrderItem[]
-  history       OrderHistory[]
-  internalNotes OrderNote[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([phone])
+  @@index([status])
 }
 
 model OrderItem {
-  id             String  @id @default(cuid())
-  orderId        String
-  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId      String?
-  variantId      String?
-  productName    String
-  productSlug    String
-  image          String?
-  variantName    String?
-  embroideryName String?
-  embroideryFee  Float   @default(0)
-  unitPrice      Float
-  quantity       Int
-  lineTotal      Float
-}
-
-model OrderHistory {
-  id        String   @id @default(cuid())
-  orderId   String
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  status    String
-  note      String   @default("")
-  by        String   @default("system")
-  createdAt DateTime @default(now())
-}
-
-model OrderNote {
-  id        String   @id @default(cuid())
-  orderId   String
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  body      String
-  by        String
-  createdAt DateTime @default(now())
-}
-
-model Coupon {
-  id         String    @id @default(cuid())
-  code       String    @unique
-  type       String    @default("PERCENT") // PERCENT | FIXED
-  value      Float
-  minOrder   Float     @default(0)
-  expiresAt  DateTime?
-  usageLimit Int?
-  usedCount  Int       @default(0)
-  active     Boolean   @default(true)
-  createdAt  DateTime  @default(now())
-}
-
-model Banner {
-  id        String   @id @default(cuid())
-  placement String   @default("PROMO") // HERO | PROMO
-  title     String
-  subtitle  String   @default("")
-  image     String?
-  link      String   @default("/shop")
-  ctaLabel  String   @default("تسوقي الآن")
-  active    Boolean  @default(true)
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
-}
-
-model Testimonial {
-  id        String   @id @default(cuid())
-  name      String
-  city      String   @default("")
-  body      String
-  rating    Int      @default(5)
-  active    Boolean  @default(true)
-  sortOrder Int      @default(0)
-  createdAt DateTime @default(now())
+  id              String   @id @default(cuid())
+  orderId         String
+  productId       String?
+  variantId       String?
+  // Snapshots, so an order stays readable after products change
+  nameAr          String
+  nameEn          String
+  variantNameAr   String?
+  variantNameEn   String?
+  sku             String
+  image           String?
+  unitPrice       Int
+  quantity        Int
+  embroideryName  String?
+  embroideryPrice Int      @default(0)
+  lineTotal       Int
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
 }
 
 model Subscriber {
@@ -216,12 +155,9 @@ model Subscriber {
   createdAt DateTime @default(now())
 }
 
+/// Key/value store settings that the admin dashboard will edit
+/// (WhatsApp number, shipping fee, announcement, social links...).
 model Setting {
   key   String @id
   value String
-}
-
-model Counter {
-  key   String @id
-  value Int
 }

@@ -1,36 +1,64 @@
 import type { Metadata, Viewport } from "next";
-import { El_Messiri, IBM_Plex_Sans_Arabic, Cormorant_Garamond } from "next/font/google";
-import { ToastProvider } from "@/components/ui/Toast";
+import { Aref_Ruqaa, Readex_Pro, Reem_Kufi } from "next/font/google";
+import { Announcement } from "@/components/announcement";
+import { Footer } from "@/components/footer";
+import { Header } from "@/components/header";
+import { Providers } from "@/components/providers";
+import { getDictionary } from "@/lib/i18n/server";
+import { jsonLd, siteUrl } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 import "./globals.css";
 
-const display = El_Messiri({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-display", display: "swap" });
-const sans = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["300", "400", "500", "600"], variable: "--font-sans", display: "swap" });
-const latin = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-latin", display: "swap" });
-
-import { SITE_URL } from "@/lib/site";
+const readex = Readex_Pro({ subsets: ["arabic", "latin"], variable: "--font-readex", display: "swap" });
+const reem = Reem_Kufi({ subsets: ["arabic", "latin"], variable: "--font-reem", display: "swap" });
+const ruqaa = Aref_Ruqaa({ subsets: ["arabic", "latin"], weight: ["400", "700"], variable: "--font-ruqaa", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const s = await getSettings();
+  const { locale, t } = await getDictionary();
   return {
-    metadataBase: new URL(SITE_URL),
-    title: { default: s.seoTitle, template: `%s | ${s.storeName}` },
-    description: s.seoDescription,
-    applicationName: s.storeName,
+    metadataBase: new URL(siteUrl()),
+    title: { default: t.meta.title, template: locale === "ar" ? "%s | روح" : "%s | Rowh" },
+    description: t.meta.description,
+    applicationName: locale === "ar" ? "روح" : "Rowh",
     alternates: { canonical: "/" },
-    openGraph: { type: "website", locale: "ar_SA", siteName: s.storeName, title: s.seoTitle, description: s.seoDescription, images: [{ url: "/og-image.jpg", width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title: s.seoTitle, description: s.seoDescription, images: ["/og-image.jpg"] },
-    formatDetection: { telephone: false },
+    openGraph: {
+      type: "website",
+      siteName: locale === "ar" ? "روح" : "Rowh",
+      locale: locale === "ar" ? "ar_SA" : "en_US",
+      title: t.meta.title,
+      description: t.meta.description,
+      images: [{ url: "/products/sunbula-1.webp", width: 1200, height: 1600 }],
+    },
+    twitter: { card: "summary_large_image" },
   };
 }
 
-export const viewport: Viewport = { themeColor: "#5B1046", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#3d0c31" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { locale, t } = await getDictionary();
+  const settings = await getSettings();
+  const orgLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: locale === "ar" ? settings.storeNameAr : settings.storeNameEn,
+    url: siteUrl(),
+    logo: `${siteUrl()}/brand/logo-square.jpg`,
+    sameAs: [settings.instagram && `https://instagram.com/${settings.instagram}`, settings.tiktok && `https://www.tiktok.com/@${settings.tiktok}`].filter(Boolean),
+  };
   return (
-    <html lang="ar" dir="rtl" className={`${display.variable} ${sans.variable} ${latin.variable}`}>
-      <body>
-        <ToastProvider>{children}</ToastProvider>
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${readex.variable} ${reem.variable} ${ruqaa.variable}`}>
+      <body className="min-h-dvh antialiased">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[70] focus:rounded-full focus:bg-paper focus:px-4 focus:py-2">
+          {t.nav.skip}
+        </a>
+        <Providers locale={locale}>
+          <Announcement text={locale === "ar" ? settings.announcementAr : settings.announcementEn} />
+          <Header />
+          <main id="main">{children}</main>
+          <Footer />
+        </Providers>
+        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(orgLd)} />
       </body>
     </html>
   );

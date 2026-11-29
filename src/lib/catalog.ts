@@ -1,57 +1,165 @@
+import { cache } from "react";
 import type { Prisma } from "@prisma/client";
-import { db } from "./db";
+import { prisma } from "./db";
+import { pick, type Locale } from "./i18n/config";
 
-export const cardInclude = {
-  images: { orderBy: { sortOrder: "asc" }, take: 2 },
-  variants: { where: { active: true }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true, colorHex: true, stock: true } },
+export const productInclude = {
+  images: { orderBy: { sortOrder: "asc" } },
+  variants: { where: { active: true }, orderBy: { sortOrder: "asc" } },
+  categories: { include: { category: true } },
 } satisfies Prisma.ProductInclude;
 
-export type CardProduct = Prisma.ProductGetPayload<{ include: typeof cardInclude }>;
+type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
 
-export type Sort = "featured" | "newest" | "price-asc" | "price-desc" | "best";
-export type Filters = {
-  category?: string;
-  collection?: "best-sellers" | "new-arrivals";
-  q?: string;
-  sort?: Sort;
-  min?: number;
-  max?: number;
-  embroidery?: boolean;
-  inStock?: boolean;
-  limit?: number;
+export type Spec = { labelAr: string; labelEn: string; valueAr: string; valueEn: string };
+
+/** A product shaped for the storefront in one language. Serialisable for client components. */
+export type ProductView = {
+  id: string;
+  slug: string;
+  sku: string;
+  name: string;
+  short: string;
+  description: string;
+  price: number;
+  salePrice: number | null;
+  effectivePrice: number;
+  stock: number;
+  isNew: boolean;
+  featured: boolean;
+  images: { url: string; alt: string }[];
+  variants: { id: string; name: string; colorHex: string | null; priceDelta: number; stock: number }[];
+  specs: { label: string; value: string }[];
+  categories: { slug: string; name: string }[];
+  embroidery: null | { maxLength: number; price: number; note: string; prepDays: number };
+  prepDays: number;
+  seoTitle: string;
+  seoDesc: string;
+  keywords: string;
 };
 
-export function availableStock(p: { stock: number; variants: { stock: number }[] }) {
-  return p.variants.length ? p.variants.reduce((a, v) => a + Math.max(0, v.stock), 0) : Math.max(0, p.stock);
+export function toView(p: ProductRow, locale: Locale): ProductView {
+  let specs: Spec[] = [];
+  try {
+    specs = JSON.parse(p.specs);
+  } catch {}
+  const name = pick(p, "name", locale);
+  return {
+    id: p.id,
+    slug: p.slug,
+    sku: p.sku,
+    name,
+    short: pick(p, "short", locale),
+    description: pick(p, "description", locale),
+    price: p.price,
+    salePrice: p.salePrice,
+    effectivePrice: p.salePrice != null && p.salePrice < p.price ? p.salePrice : p.price,
+    stock: p.variants.length ? p.variants.reduce((s, v) => s + v.stock, 0) : p.stock,
+    isNew: p.isNew,
+    featured: p.featured,
+    images: p.images.map((i) => ({ url: i.url, alt: pick(i, "alt", locale) || name })),
+    variants: p.variants.map((v) => ({
+      id: v.id,
+      name: pick(v, "name", locale),
+      colorHex: v.colorHex,
+      priceDelta: v.priceDelta,
+      stock: v.stock,
+    })),
+    specs: specs.map((s) => ({
+      label: locale === "ar" ? s.labelAr : s.labelEn || s.labelAr,
+      value: locale === "ar" ? s.valueAr : s.valueEn || s.valueAr,
+    })),
+    categories: p.categories
+      .filter((c) => c.category.visible)
+      .map((c) => ({ slug: c.category.slug, name: pick(c.category, "name", locale) })),
+    embroidery: p.embroideryEnabled
+      ? {
+          maxLength: p.embroideryMaxLength,
+          price: p.embroideryPrice,
+          note: pick(p, "embroideryNote", locale),
+          prepDays: p.embroideryPrepDays,
+        }
+      : null,
+    prepDays: p.prepDays,
+    seoTitle: pick(p, "seoTitle", locale) || name,
+    seoDesc: pick(p, "seoDesc", locale) || pick(p, "short", locale),
+    keywords: p.keywords,
+  };
 }
 
-export async function findProducts(f: Filters) {
+/** Virtual collections that are computed rather than assigned. */
+export const virtualCollections = {
+  "best-sellers": { nameAr: "الأكثر مبيعاً", nameEn: "Best sellers", descAr: "القطع التي اختارتها عميلاتنا أكثر من غيرها.", descEn: "The pieces our customers choose most." },
+  "new-arrivals": { nameAr: "وصل حديثاً", nameEn: "New in", descAr: "أحدث ما خاطته روح.", descEn: "The newest pieces from Rowh." },
+} as const;
+export type VirtualSlug = keyof typeof virtualCollections;
+export function isVirtual(slug: string): slug is VirtualSlug {
+  return slug in virtualCollections;
+}
+
+export type SortKey = "featured" | "best" | "newest" | "priceAsc" | "priceDesc";
+export const sortKeys: SortKey[] = ["featured", "best", "newest", "priceAsc", "priceDesc"];
+
+export type ListingFilters = {
+  category?: string;
+  q?: string;
+  sort?: SortKey;
+  embroidery?: boolean;
+  inStock?: boolean;
+  sale?: boolean;
+};
+
+export async function listProducts(f: ListingFilters, locale: Locale) {
   const where: Prisma.ProductWhereInput = { active: true };
-  const AND: Prisma.ProductWhereInput[] = [];
-  if (f.category) AND.push({ categories: { some: { slug: f.category } } });
-  if (f.collection === "new-arrivals") AND.push({ isNew: true });
-  // best-sellers: every active product, ranked by units sold (never an empty page on a new store)
-  if (f.embroidery) AND.push({ embroideryEnabled: true });
+  const and: Prisma.ProductWhereInput[] = [];
+  if (f.category === "new-arrivals") and.push({ isNew: true });
+  else if (f.category && f.category !== "best-sellers") and.push({ categories: { some: { category: { slug: f.category } } } });
+  if (f.embroidery) and.push({ embroideryEnabled: true });
+  if (f.inStock) and.push({ OR: [{ stock: { gt: 0 } }, { variants: { some: { stock: { gt: 0 }, active: true } } }] });
+  if (f.sale) and.push({ salePrice: { not: null } });
   if (f.q) {
-    const terms = f.q.trim().split(/\s+/).filter(Boolean).slice(0, 5);
-    for (const t of terms) AND.push({ OR: [{ name: { contains: t } }, { shortDescription: { contains: t } }, { description: { contains: t } }, { keywords: { contains: t } }, { categories: { some: { name: { contains: t } } } }] });
+    const q = f.q.trim();
+    and.push({
+      OR: [
+        { nameAr: { contains: q } },
+        { nameEn: { contains: q } },
+        { shortAr: { contains: q } },
+        { shortEn: { contains: q } },
+        { keywords: { contains: q } },
+        { sku: { contains: q } },
+      ],
+    });
   }
-  if (AND.length) where.AND = AND;
+  if (and.length) where.AND = and;
 
+  const sort = f.sort ?? (f.category === "best-sellers" ? "best" : f.category === "new-arrivals" ? "newest" : "featured");
   const orderBy: Prisma.ProductOrderByWithRelationInput[] =
-    f.sort === "newest" ? [{ createdAt: "desc" }]
-    : f.sort === "best" || f.collection === "best-sellers" ? [{ soldCount: "desc" }, { createdAt: "desc" }]
-    : f.sort === "price-asc" ? [{ price: "asc" }]
-    : f.sort === "price-desc" ? [{ price: "desc" }]
-    : [{ featured: "desc" }, { soldCount: "desc" }, { createdAt: "desc" }];
+    sort === "best"
+      ? [{ soldCount: "desc" }]
+      : sort === "newest"
+        ? [{ createdAt: "desc" }]
+        : sort === "featured"
+          ? [{ featured: "desc" }, { soldCount: "desc" }]
+          : [];
 
-  let rows = await db.product.findMany({ where, include: cardInclude, orderBy });
-  // price filters & stock use effective price, so apply after fetching (catalog sizes are small)
-  const eff = (p: CardProduct) => (p.salePrice && p.salePrice < p.price ? p.salePrice : p.price);
-  if (f.min != null) rows = rows.filter((p) => eff(p) >= f.min!);
-  if (f.max != null) rows = rows.filter((p) => eff(p) <= f.max!);
-  if (f.inStock) rows = rows.filter((p) => availableStock(p) > 0);
-  if (f.sort === "price-asc") rows.sort((a, b) => eff(a) - eff(b));
-  if (f.sort === "price-desc") rows.sort((a, b) => eff(b) - eff(a));
-  return f.limit ? rows.slice(0, f.limit) : rows;
+  const rows = await prisma.product.findMany({ where, orderBy, include: productInclude });
+  let views = rows.map((r) => toView(r, locale));
+  if (f.sale) views = views.filter((v) => v.salePrice != null && v.salePrice < v.price);
+  // Price sort uses the effective (sale-aware) price, so it is done here.
+  if (sort === "priceAsc") views.sort((a, b) => a.effectivePrice - b.effectivePrice);
+  if (sort === "priceDesc") views.sort((a, b) => b.effectivePrice - a.effectivePrice);
+  return views;
 }
+
+export const getProduct = cache(async (slug: string, locale: Locale) => {
+  const row = await prisma.product.findFirst({ where: { slug, active: true }, include: productInclude });
+  return row ? toView(row, locale) : null;
+});
+
+export const getCategories = cache(async () =>
+  prisma.category.findMany({ where: { visible: true }, orderBy: { sortOrder: "asc" } }),
+);
+
+export const getCategory = cache(async (slug: string) =>
+  prisma.category.findFirst({ where: { slug, visible: true } }),
+);

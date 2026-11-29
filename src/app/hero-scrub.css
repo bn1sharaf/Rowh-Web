@@ -1,4 +1,6 @@
 /*!
+ * Ported onto the storefront-v1 homepage: on phones the stage shrinks to the still hero.
+ *
  * Rowh scroll hero. Engineering floor from the 10K Websites template
  * (hero-scrub.css v0.1.0), re-tokened for Rowh's light ivory world:
  * plum type over warm footage, so the scrims are ivory washes, not dark ones.
@@ -75,23 +77,23 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
 .static-hero{display:none}
 
 @media (max-width: 720px){
-  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:0;background:transparent}
   .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
 }
 @media (orientation: portrait) and (max-width: 1024px){
-  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:0;background:transparent}
   .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
 }
 @media (orientation: portrait) and (pointer: coarse){
-  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:0;background:transparent}
   .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
 }
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 560px){
-  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:0;background:transparent}
   .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
 }
 @media (prefers-reduced-motion: reduce){
-  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:100svh}
+  #hero{height:auto}#hero-stage{position:relative;height:auto;min-height:0;background:transparent}
   .band{display:none}.static-hero{display:grid}.ring{display:none}.scrim{display:none}
 }
 
@@ -102,3 +104,9 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
   .cue i{animation:none}
 }
 .is-pinned .split .w{opacity:1;transform:none}
+
+/* English pages run left to right: wash and text pools come from the left. */
+[dir="ltr"] .scrim{background:linear-gradient(to right,rgba(var(--hs-wash),.78) 0%,rgba(var(--hs-wash),.45) 32%,rgba(var(--hs-wash),0) 58%)}
+[dir="ltr"] .band::before{inset:-4% 38% -4% -6%;
+  background:radial-gradient(ellipse 70% 58% at 38% 50%,
+    rgba(var(--hs-wash),.72) 0%,rgba(var(--hs-wash),.46) 48%,rgba(var(--hs-wash),0) 76%)}

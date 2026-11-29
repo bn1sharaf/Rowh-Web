@@ -1,103 +1,62 @@
-# روح ROWH · متجر سجادات الصلاة والهدايا
+# روح · Rowh
 
-متجر إلكتروني عربي (RTL) لسجادات الصلاة المطرزة بالاسم والهدايا الإسلامية، مع لوحة تحكم كاملة.
+Arabic-first (RTL) e-commerce store for Rowh: hand-embroidered prayer mats personalised with a name, prayer gift sets, incense burners and gifts. English is available from the language switch.
 
-- **الواجهة:** الرئيسية، التصنيفات مع التصفية والترتيب، صفحة المنتج مع معرض صور وتكبير، تخصيص التطريز بالاسم مع معاينة، السلة، إتمام الطلب، صفحة تأكيد الطلب، البحث، صفحات السياسات.
-- **الدفع:** عند الاستلام فقط. بعد حفظ الطلب في قاعدة البيانات يُفتح واتساب برسالة جاهزة فيها رقم الطلب والمنتجات وأسماء التطريز والبيانات والإجمالي. الطلب محفوظ حتى لو لم تُرسل الرسالة.
-- **لوحة التحكم `/admin`:** الإحصائيات والرسم البياني، المنتجات (إضافة، تعديل، نسخ، حذف، صور متعددة، ألوان، SEO، التطريز لكل منتج)، التصنيفات، الطلبات (بحث، فلترة، تغيير الحالة، ملاحظات داخلية، تعديل بيانات العميلة، طباعة الفاتورة، تصدير CSV)، العملاء، المخزون مع سجل الحركة، أكواد الخصم والبانرات والتقييمات، إعدادات المتجر، المستخدمون والصلاحيات.
-- **SEO:** عناوين ووصف لكل صفحة، روابط canonical، Open Graph، بيانات منظمة (Product, Offer, BreadcrumbList, Store)، `sitemap.xml` و `robots.txt`، صور WebP/AVIF بتحميل كسول.
+## What's in this version
 
-## التقنيات
+- **Storefront**: home page, all-products page, category pages (with filters for name embroidery / in stock / on sale and five sort orders), search, product page and policy pages.
+- **Product page**: swipeable gallery on mobile, hover zoom and full-screen viewer on desktop, stock status, variants (colours or options, when a product has them), quantity, add to cart and buy now.
+- **Name embroidery**: per-product switch (`embroideryEnabled`) with max length, price, note and extra preparation days. Shoppers turn it on, type the name, see a stitched preview, and the name stays attached to that cart line through checkout and into the order.
+- **Cart and checkout**: the browser keeps only what was chosen; prices, stock and totals are always recalculated on the server. Cash on delivery with Saudi mobile validation, shipping fee and free-shipping threshold from settings.
+- **Orders**: saved in the database with a unique number (`RW-YYMMDD-NNNN`), stock reserved atomically, then a confirmation page with a pre-filled WhatsApp message (order number, items, embroidered names, customer details, total). The order is saved whether or not the customer sends the message.
+- **SEO**: per-page metadata and canonical URLs, Open Graph, `sitemap.xml`, `robots.txt`, Product / BreadcrumbList / Organization structured data, semantic HTML, optimised and lazy-loaded images.
 
-Next.js 15 (App Router) · React 19 · Prisma 6 · SQLite · Tailwind CSS 3 · جلسات JWT موقّعة بكوكي httpOnly · bcrypt لكلمات المرور · sharp لضغط الصور.
+The admin dashboard is the next milestone. The database schema already holds everything it will edit (products, categories, variants, orders and statuses, settings such as the WhatsApp number and shipping fees).
 
-## التشغيل محلياً
+## Stack
+
+Next.js 15 (App Router, server components and server actions) · TypeScript · Tailwind CSS 4 · Prisma 6 · SQLite for development, PostgreSQL for production.
+
+## Run it locally
 
 ```bash
+cp .env.example .env
 npm install
-cp .env.example .env        # ثم عدّلي القيم
-npx prisma db push          # ينشئ قاعدة البيانات
-npm run db:seed             # التصنيفات والمنتجين الحقيقيين والبانر
-npm run admin:create -- owner@example.com "اسمك" "كلمة-مرور-قوية-١٠-أحرف" OWNER
-npm run dev                 # http://localhost:3000  و  /admin
+npm run setup      # creates the database and loads categories, products and settings
+npm run dev        # http://localhost:3000
 ```
 
-## متغيرات البيئة
+`npm run db:seed` can be run again at any time; it updates the seeded products and never overwrites settings you changed.
 
-| المتغير | الوصف |
-|---|---|
-| `DATABASE_URL` | مسار ملف SQLite، مثل `file:./prod.db` (نسبي لمجلد `prisma/`) |
-| `AUTH_SECRET` | مفتاح توقيع الجلسات، ٣٢ حرفاً على الأقل (`openssl rand -hex 32`) |
-| `SITE_URL` | رابط الموقع النهائي، يُقرأ وقت البناء، فأعيدي البناء إذا تغيّر |
-| `UPLOAD_DIR` | مجلد الصور المرفوعة، يُفضّل خارج مجلد الكود |
+## Environment variables
 
-## النشر على خادم VPS (مثل Hostinger VPS أو أي Ubuntu)
+| Name | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Database connection. `file:./dev.db` locally, a PostgreSQL URL in production. |
+| `NEXT_PUBLIC_SITE_URL` | Public URL of the store (canonical links, sitemap, Open Graph). |
 
-يحتاج المتجر خادماً يشغّل Node.js باستمرار، لأن فيه قاعدة بيانات وطلبات تُحفظ على الخادم. الاستضافة المشتركة للملفات الثابتة لا تكفي.
+## Deploying
 
-```bash
-# 1) على الخادم: Node 20+ و git و nginx و sqlite3
-sudo apt update && sudo apt install -y git nginx sqlite3
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
-sudo npm i -g pm2
+1. Create a PostgreSQL database (Neon, Supabase, Railway or similar).
+2. In `prisma/schema.prisma` change `provider = "sqlite"` to `provider = "postgresql"`.
+3. Set `DATABASE_URL` and `NEXT_PUBLIC_SITE_URL` in the hosting provider (Vercel works out of the box).
+4. Run `npx prisma db push && npm run db:seed` once against the production database.
+5. Deploy. The build command is `npm run build`.
 
-# 2) الكود
-git clone https://github.com/bn1sharaf/Rowh-Web.git /var/www/rowh && cd /var/www/rowh
-cp .env.example .env && nano .env
-sudo mkdir -p /var/rowh/uploads && sudo chown -R $USER /var/rowh
+## Store settings
 
-# 3) قاعدة البيانات ثم البناء (البناء يقرأ قاعدة البيانات، فأنشئيها أولاً)
-npm ci
-npx prisma db push
-npm run db:seed
-npm run admin:create -- owner@example.com "الاسم" "كلمة-مرور-قوية" OWNER
-npm run build
+Stored in the `Setting` table (editable from the admin dashboard once it lands, or with `npx prisma studio` until then):
 
-# 4) التشغيل الدائم
-pm2 start ecosystem.config.cjs && pm2 save && pm2 startup
-```
+`whatsapp` (international format without +), `instagram`, `tiktok`, `announcementAr` / `announcementEn` (use `·` to separate messages), `shippingFee` and `freeShippingThreshold` (in halalas, so 3000 = 30 SAR), `deliveryInfoAr` / `deliveryInfoEn`, and optional `policy_shipping_ar`, `policy_returns_en`, etc. for the policy pages.
 
-إعداد nginx (`/etc/nginx/sites-available/rowh`):
-
-```nginx
-server {
-  server_name rowh.sa www.rowh.sa;
-  client_max_body_size 25m;
-  location / {
-    proxy_pass http://127.0.0.1:3000;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-  }
-}
-```
-
-ثم `sudo ln -s /etc/nginx/sites-available/rowh /etc/nginx/sites-enabled/ && sudo nginx -s reload` وشهادة SSL مجانية: `sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx`.
-
-**تحديث الموقع لاحقاً:** `git pull && npm ci && npx prisma db push && npm run build && pm2 restart rowh`
-
-**النسخ الاحتياطي اليومي:** `crontab -e` ثم أضيفي `0 3 * * * /var/www/rowh/scripts/backup.sh`
-
-## إدارة الحسابات
-
-- أول حساب يُنشأ من الطرفية بالأمر `npm run admin:create`. بعدها تُضاف بقية الحسابات من **لوحة التحكم ← المستخدمون**.
-- **المالكة:** كل الصلاحيات. **مديرة المتجر:** المنتجات والتصنيفات والمخزون والتسويق والطلبات. **موظفة الطلبات:** الطلبات والعملاء فقط.
-- نسيتِ كلمة المرور؟ شغّلي `npm run admin:create` بنفس البريد وكلمة مرور جديدة.
-
-## ملاحظات قبل الإطلاق
-
-- راجعي **أسعار المنتجين** (199 و 229 ر.س أسعار مبدئية) وأوصافهما والكميات من لوحة التحكم.
-- رقم واتساب وحسابات التواصل مأخوذة من بطاقة روح (`0510944261` و `@rwhalrwh0`). تأكدي منها في **الإعدادات ← التواصل**.
-- قسم التقييمات في الرئيسية يظهر فقط بعد إضافة تقييمات حقيقية من **التسويق ← تقييمات العملاء**.
-- تصنيفا «المباخر» و«التحف والهدايا» فارغان حتى تضيفي منتجاتهما بصورها الحقيقية.
-- صور الأجواء (الواجهة، التطريز، الهدية، البخور) مولّدة بالذكاء الاصطناعي عبر Magnific. صور المنتجات كلها حقيقية.
-
-## البنية
+## Project layout
 
 ```
-prisma/schema.prisma      نموذج البيانات (منتجات، ألوان، طلبات، عملاء، مخزون، كوبونات…)
-src/app/(store)/          صفحات المتجر
-src/app/admin/            لوحة التحكم (محمية بـ middleware + فحص صلاحيات في كل إجراء)
-src/app/api/              واجهات: products, categories, quote, orders, newsletter, admin/*
-src/lib/orders.ts         تسعير الطلب على الخادم، الخصم، الشحن، خصم المخزون، رسالة واتساب
+prisma/            schema and seed
+public/brand/      logo variants made from the official logo
+public/products/   product photos
+src/app/           routes: / , /shop, /c/[slug], /p/[slug], /search, /cart, /checkout, /order/[id], /info/[slug]
+src/app/actions.ts server actions: price cart, create order, newsletter, language
+src/components/    UI components
+src/lib/           catalogue queries, pricing, validation, settings, i18n
 ```
