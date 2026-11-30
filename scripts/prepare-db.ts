@@ -23,7 +23,7 @@ const prisma = new PrismaClient();
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (email && password) {
-    if (password.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters");
+    if (password.length < 10) console.warn("prepare-db: ADMIN_PASSWORD is shorter than 10 characters; consider a longer one");
     const existing = await prisma.adminUser.findUnique({ where: { email } });
     if (!existing) {
       await prisma.adminUser.create({

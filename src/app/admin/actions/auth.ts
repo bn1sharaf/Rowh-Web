@@ -24,7 +24,7 @@ function sameText(a: string, b: string) {
 function matchesEnvOwner(email: string, password: string) {
   const envEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const envPassword = process.env.ADMIN_PASSWORD;
-  if (!envEmail || !envPassword || envPassword.trim().length < 10 || email !== envEmail) return false;
+  if (!envEmail || !envPassword?.trim() || email !== envEmail) return false;
   return sameText(password, envPassword) || sameText(password.trim(), envPassword.trim());
 }
 
