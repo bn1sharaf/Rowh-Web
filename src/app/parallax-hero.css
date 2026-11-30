@@ -1,0 +1,109 @@
+/* Homepage header that moves with scroll. --p runs 0 → 1 across the section (set from JS). */
+.ph {
+  --p: 0;
+  --wash: 248, 243, 240; /* linen */
+  position: relative;
+  height: 150svh;
+}
+.ph-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #efe3d6;
+}
+.ph-bg img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 20% 60%;
+  transform: translate3d(0, calc(var(--p) * -5%), 0) scale(calc(1.16 - 0.14 * var(--p)));
+  transform-origin: 30% 70%;
+  will-change: transform;
+}
+/* Ivory wash on the text side so plum text stays readable over the photo. */
+.ph-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to left, rgba(var(--wash), 0.9) 0%, rgba(var(--wash), 0.6) 32%, rgba(var(--wash), 0) 60%);
+}
+[dir="ltr"] .ph-wash {
+  background: linear-gradient(to right, rgba(var(--wash), 0.9) 0%, rgba(var(--wash), 0.6) 32%, rgba(var(--wash), 0) 60%);
+}
+.ph-copy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+}
+.ph-text {
+  max-width: 34rem;
+  transform: translate3d(0, calc(var(--p) * -70px), 0);
+  opacity: calc(1 - 0.85 * var(--p));
+}
+.ph-cue {
+  position: absolute;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 13px;
+  color: var(--color-plum-800);
+  opacity: calc(0.75 - 3 * var(--p));
+}
+.ph-cue i {
+  display: block;
+  width: 1px;
+  height: 32px;
+  background: linear-gradient(var(--color-plum-800), transparent);
+  animation: ph-cue 1.8s ease-in-out infinite;
+}
+@keyframes ph-cue {
+  0% { transform: scaleY(0); transform-origin: top; }
+  50% { transform: scaleY(1); transform-origin: top; }
+  51% { transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+/* Phones and portrait tablets: portrait photo, text over the calm wall at the top. */
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1024px) {
+  .ph-bg img {
+    object-position: 50% 100%;
+    transform-origin: 50% 100%;
+  }
+  .ph-wash,
+  [dir="ltr"] .ph-wash {
+    background: linear-gradient(to bottom, rgba(var(--wash), 0.92) 0%, rgba(var(--wash), 0.7) 30%, rgba(var(--wash), 0) 55%);
+  }
+  .ph-copy {
+    align-content: start;
+    padding-top: 2rem;
+  }
+  .ph-cue {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph {
+    height: auto;
+  }
+  .ph-stage {
+    position: relative;
+    height: min(100svh, 900px);
+  }
+  .ph-bg img,
+  .ph-text {
+    transform: none;
+    opacity: 1;
+  }
+  .ph-cue {
+    display: none;
+  }
+}

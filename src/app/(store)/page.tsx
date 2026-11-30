@@ -5,7 +5,7 @@ import { NamePreviewTeaser } from "@/components/name-preview";
 import { Newsletter } from "@/components/newsletter";
 import { Price } from "@/components/price";
 import { ProductCard } from "@/components/product-card";
-import { ScrollHero } from "@/components/scroll-hero";
+import { ParallaxHero } from "@/components/parallax-hero";
 import { getCategories, listProducts } from "@/lib/catalog";
 import { pick } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/server";
@@ -30,54 +30,15 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Hero: scroll-scrubbed film on desktop, the still hero on phones and for reduced motion */}
-      <ScrollHero
+      {/* Hero: a photograph that moves as you scroll, on phones and desktop */}
+      <ParallaxHero
         label={t.home.heroLabel}
         title={heroTitle}
         body={heroBody}
         cta={t.home.heroCta}
         cta2={t.home.heroCta2}
-        beat2Title={t.home.heroBeat2Title}
-        beat2Body={t.home.heroBeat2Body}
-        beat3Title={t.home.heroBeat3Title}
         scrollCue={t.home.heroScrollCue}
-        videoBytes={3608720}
-      >
-        <div className="overflow-hidden bg-linen">
-          <div className="container-x grid items-center gap-10 pb-16 pt-8 md:grid-cols-[1.05fr_1fr] md:gap-16 md:pb-24 md:pt-14">
-            <div className="max-w-xl">
-              <h1 className="rise font-display text-[2.4rem] leading-[1.25] text-plum-900 sm:text-5xl lg:text-[3.6rem]">{heroTitle}</h1>
-              <p className="rise rise-2 mt-6 max-w-md text-lg leading-9 text-muted">{heroBody}</p>
-              <div className="rise rise-3 mt-9 flex flex-wrap gap-3">
-                <Link href="/c/name-embroidered-mats" className="btn btn-primary">
-                  {t.home.heroCta}
-                </Link>
-                <Link href="/c/prayer-mats" className="btn btn-outline">
-                  {t.home.heroCta2}
-                </Link>
-              </div>
-            </div>
-            <div className="relative mx-auto w-full max-w-[26rem] md:max-w-none md:ps-6">
-              <div className="arch-outline">
-                <div className="arch arch-reveal relative aspect-[4/5] bg-blush">
-                  <Image
-                    src="/products/sunbula-1.webp"
-                    alt={locale === "ar" ? "سجادة صلاة سنبلة العاجية مطرزة بغصن سنابل وردي مع غلاف المصحف" : "Sunbula ivory prayer mat with blush wheat embroidery and Quran cover"}
-                    fill
-                    priority
-                    sizes="(min-width: 768px) 45vw, 90vw"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-              <div className="rise rise-3 absolute -bottom-5 start-0 rounded-2xl bg-paper px-5 py-3 shadow-[0_20px_40px_-24px_rgba(61,12,49,0.55)] md:-start-2">
-                <p className="text-xs text-muted">{t.product.embroideryTitle}</p>
-                <p className="thread text-2xl text-[#b0707d]">{t.home.personalSample}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </ScrollHero>
+      />
 
       {/* Categories */}
       <section aria-labelledby="cat-h" className="container-x py-10 md:py-16">
