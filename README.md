@@ -16,38 +16,45 @@ Arabic-first (RTL) e-commerce store for Rowh: hand-embroidered prayer mats perso
 
 ## Stack
 
-Next.js 15 (App Router, server components and server actions) · TypeScript · Tailwind CSS 4 · Prisma 6 · SQLite for development, PostgreSQL for production.
+Next.js 15 (App Router, server components and server actions) · TypeScript · Tailwind CSS 4 · Prisma 6 · PostgreSQL.
 
 ## Run it locally
 
+You need a PostgreSQL database: a local one, or a free Neon branch.
+
 ```bash
-cp .env.example .env
+cp .env.example .env   # then put your database URLs in it
 npm install
-npm run setup      # creates the database and loads categories, products and settings
+npm run setup      # creates the tables and loads categories, products and settings
 npm run admin:create -- you@example.com "Your name" "a-strong-password-10+" OWNER
 npm run dev        # store: http://localhost:3000 · dashboard: http://localhost:3000/admin
 ```
 
-`npm run db:seed` can be run again at any time; it updates the seeded products and never overwrites settings you changed.
+`npm run db:seed` can be run again at any time. It resets the two seeded products to their starting text and prices, and never overwrites settings you changed.
+
+After changing `prisma/schema.prisma`, run `npm run db:migrate -- --name what-changed` to create a migration and commit the new folder under `prisma/migrations/`.
 
 ## Environment variables
 
 | Name | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Database connection. `file:./dev.db` locally, a PostgreSQL URL in production. |
+| `DATABASE_URL` | PostgreSQL connection the app uses (pooled on Neon). |
+| `DATABASE_URL_UNPOOLED` | Direct PostgreSQL connection, used by migrations. Same as `DATABASE_URL` when there is no pooler. |
 | `NEXT_PUBLIC_SITE_URL` | Public URL of the store (canonical links, sitemap, Open Graph). When it starts with `https://` the admin cookie is marked Secure. |
 | `AUTH_SECRET` | Signs admin sessions. At least 32 random characters (`openssl rand -hex 32`). |
-| `UPLOAD_DIR` | Folder for images uploaded from the dashboard. On a server, keep it outside the code folder so deploys don't remove it. |
+| `BLOB_READ_WRITE_TOKEN` | Set by Vercel when a Blob store is connected. Dashboard photo uploads then go to Vercel Blob. |
+| `UPLOAD_DIR` | Without Blob: folder for dashboard photo uploads. Keep it outside the code folder so deploys don't remove it. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Optional. On deploy, creates the first owner account if no dashboard account exists yet. Never changes an existing account. |
 
-## Deploying
+## Deploying on Vercel
 
-1. Create a PostgreSQL database (Neon, Supabase, Railway or similar).
-2. In `prisma/schema.prisma` change `provider = "sqlite"` to `provider = "postgresql"`.
-3. Set `DATABASE_URL` and `NEXT_PUBLIC_SITE_URL` in the hosting provider (Vercel works out of the box).
-4. Run `npx prisma db push && npm run db:seed` once against the production database, then `npm run admin:create -- ...` to create the owner account.
-5. Deploy. The build command is `npm run build`.
+1. Import the repository in Vercel.
+2. **Storage → Create Database → Neon (Postgres)**, connected to the project for every environment. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+3. **Storage → Create → Blob**, connected the same way, so photos uploaded from the dashboard are kept. Vercel's own disk is wiped on every deploy.
+4. Add `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, and for the first deploy `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+5. Deploy. Vercel runs `npm run vercel-build`, which applies migrations, loads the starting catalogue into an empty database, creates the first owner account if needed, then builds.
 
-Uploaded images are written to `UPLOAD_DIR` on disk, so the store needs a host with a persistent disk (a VPS with Node 20+, pm2 and nginx, or Railway/Render with a volume). On serverless hosts such as Vercel, uploads would need moving to object storage first.
+On another host, run `npm run db:deploy` before `npm run build`, and either connect Vercel Blob or give `UPLOAD_DIR` a persistent disk.
 
 ### Roles
 
@@ -66,13 +73,13 @@ Edited from **Dashboard → Store settings**, stored in the `Setting` table:
 ## Project layout
 
 ```
-prisma/            schema and seed
+prisma/            schema, migrations and seed
 public/brand/      logo variants made from the official logo
 public/products/   product photos
 src/app/(store)/   storefront routes: / , /shop, /c/[slug], /p/[slug], /search, /cart, /checkout, /order/[id], /info/[slug]
 src/app/admin/     dashboard pages and server actions
 src/app/api/admin/ image upload and CSV export
-scripts/           create-admin
+scripts/           create-admin, prepare-db (runs on deploy)
 src/app/actions.ts server actions: price cart, create order, newsletter, language
 src/components/    UI components
 src/lib/           catalogue queries, pricing, validation, settings, i18n

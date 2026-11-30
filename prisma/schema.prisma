@@ -1,14 +1,16 @@
-// Rowh store database schema.
-// SQLite for local development; switch `provider` to "postgresql" for production
-// (see README). All money values are stored in halalas (SAR x 100) as integers.
+// Rowh store database schema (PostgreSQL).
+// DATABASE_URL is the pooled connection the app uses; DATABASE_URL_UNPOOLED is the
+// direct one migrations use. Vercel's Neon integration sets both (see README).
+// All money values are stored in halalas (SAR x 100) as integers.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model Category {

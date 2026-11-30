@@ -8,7 +8,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   await requirePage("customers.view");
   const { q } = await searchParams;
   const customers = await prisma.customer.findMany({
-    where: q ? { OR: [{ name: { contains: q } }, { phone: { contains: q.replace(/^0/, "") } }, { city: { contains: q } }] } : {},
+    where: q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { phone: { contains: q.replace(/^0/, "") } }, { city: { contains: q, mode: "insensitive" } }] } : {},
     orderBy: { updatedAt: "desc" },
     take: 200,
     include: { orders: { select: { total: true, status: true, createdAt: true } } },

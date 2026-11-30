@@ -4,6 +4,7 @@ import type { ActionResult } from "@/components/admin/forms";
 import { requireAction } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { bool, fail, int, ok, refreshStore, sar, str } from "./util";
+import { IMAGE_URL_RE } from "@/lib/uploads";
 
 export async function saveCoupon(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   try {
@@ -60,7 +61,7 @@ export async function saveBanner(_: ActionResult | null, fd: FormData): Promise<
       ctaAr: str(fd, "ctaAr") || "تسوّقي الآن",
       ctaEn: str(fd, "ctaEn") || "Shop now",
       link,
-      image: image && /^\/(uploads|products|brand)\//.test(image) ? image : null,
+      image: image && IMAGE_URL_RE.test(image) ? image : null,
       active: bool(fd, "active"),
       sortOrder: int(fd, "sortOrder", 0)!,
     };

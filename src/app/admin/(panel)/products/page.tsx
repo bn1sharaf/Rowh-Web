@@ -12,7 +12,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const { q, show } = await searchParams;
   const products = await prisma.product.findMany({
     where: {
-      ...(q ? { OR: [{ nameAr: { contains: q } }, { nameEn: { contains: q } }, { sku: { contains: q.toUpperCase() } }] } : {}),
+      ...(q ? { OR: [{ nameAr: { contains: q, mode: "insensitive" } }, { nameEn: { contains: q, mode: "insensitive" } }, { sku: { contains: q.toUpperCase() } }] } : {}),
       ...(show === "hidden" ? { active: false } : show === "active" ? { active: true } : {}),
     },
     orderBy: [{ active: "desc" }, { updatedAt: "desc" }],

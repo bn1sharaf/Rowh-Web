@@ -5,8 +5,9 @@ import type { ActionResult } from "@/components/admin/forms";
 import { requireAction } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { bool, fail, int, ok, refreshStore, sar, slugify, str } from "./util";
+import { IMAGE_URL_RE } from "@/lib/uploads";
 
-const imagesSchema = z.array(z.object({ url: z.string().regex(/^\/(uploads|products|brand)\//), altAr: z.string().max(200), altEn: z.string().max(200) })).max(20);
+const imagesSchema = z.array(z.object({ url: z.string().regex(IMAGE_URL_RE), altAr: z.string().max(200), altEn: z.string().max(200) })).max(20);
 const specsSchema = z.array(z.object({ labelAr: z.string().max(60), labelEn: z.string().max(60), valueAr: z.string().max(200), valueEn: z.string().max(200) })).max(30);
 const variantsSchema = z
   .array(

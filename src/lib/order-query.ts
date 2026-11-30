@@ -12,8 +12,8 @@ export function orderWhere(f: OrderFilters): Prisma.OrderWhereInput {
     and.push({
       OR: [
         { number: { contains: q.toUpperCase() } },
-        { customerName: { contains: q } },
-        { phone: { contains: q } },
+        { customerName: { contains: q, mode: "insensitive" } },
+        { phone: { contains: q, mode: "insensitive" } },
         ...(digits.length >= 4 ? [{ phone: { contains: digits.replace(/^0/, "") } }] : []),
       ],
     });

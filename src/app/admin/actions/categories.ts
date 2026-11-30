@@ -5,6 +5,7 @@ import { requireAction } from "@/lib/auth";
 import { isVirtual } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
 import { bool, fail, int, ok, refreshStore, slugify, str } from "./util";
+import { IMAGE_URL_RE } from "@/lib/uploads";
 
 export async function saveCategory(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   try {
@@ -22,7 +23,7 @@ export async function saveCategory(_: ActionResult | null, fd: FormData): Promis
       slug,
       descriptionAr: str(fd, "descriptionAr"),
       descriptionEn: str(fd, "descriptionEn"),
-      image: image && /^\/(uploads|products|brand)\//.test(image) ? image : null,
+      image: image && IMAGE_URL_RE.test(image) ? image : null,
       seoTitleAr: str(fd, "seoTitleAr") || null,
       seoTitleEn: str(fd, "seoTitleEn") || null,
       seoDescAr: str(fd, "seoDescAr") || null,
