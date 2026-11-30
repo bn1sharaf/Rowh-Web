@@ -24,6 +24,11 @@ export async function login(_: ActionResult | null, fd: FormData): Promise<Actio
   // Always run bcrypt so response time doesn't reveal whether the email exists.
   const valid = await bcrypt.compare(password, user?.passwordHash ?? (await getDummyHash()));
   if (!user || !valid || !user.active) return { ok: false, error: "البريد أو كلمة المرور غير صحيحة.", at: Date.now() };
+  const secret = process.env.AUTH_SECRET;
+  if (!secret || secret.length < 32) {
+    console.error("login: AUTH_SECRET is missing or shorter than 32 characters");
+    return { ok: false, error: "الدخول غير مُعدّ على الخادم بعد: أضيفي AUTH_SECRET (٣٢ حرفاً على الأقل) في Vercel ثم أعيدي النشر.", at: Date.now() };
+  }
   await prisma.adminUser.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await createSession(user);
   return ok(undefined, "/admin");
