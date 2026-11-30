@@ -20,8 +20,10 @@ export function ParallaxHero({ label, title, body, cta, cta2, scrollCue }: Props
     const update = () => {
       frame = 0;
       const r = el.getBoundingClientRect();
-      const run = Math.max(1, r.height - window.innerHeight);
-      const p = Math.min(1, Math.max(0, -r.top / run));
+      const stage = el.firstElementChild as HTMLElement;
+      const top = parseFloat(getComputedStyle(stage).top) || 0; // sticks below the site header
+      const run = Math.max(1, r.height - stage.offsetHeight);
+      const p = Math.min(1, Math.max(0, (top - r.top) / run));
       el.style.setProperty("--p", p.toFixed(4));
     };
     const onScroll = () => {

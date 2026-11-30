@@ -2,13 +2,19 @@
 .ph {
   --p: 0;
   --wash: 248, 243, 240; /* linen */
+  --hdr: 4rem; /* the sticky site header */
   position: relative;
   height: 150svh;
 }
+@media (min-width: 768px) {
+  .ph {
+    --hdr: 5rem;
+  }
+}
 .ph-stage {
   position: sticky;
-  top: 0;
-  height: 100svh;
+  top: var(--hdr);
+  height: calc(100svh - var(--hdr));
   overflow: hidden;
   isolation: isolate;
   background: #efe3d6;
@@ -20,7 +26,7 @@
   height: 100%;
   object-fit: cover;
   object-position: 20% 60%;
-  transform: translate3d(0, calc(var(--p) * -5%), 0) scale(calc(1.16 - 0.14 * var(--p)));
+  transform: translate3d(0, calc(var(--p) * -3%), 0) scale(calc(1.18 - 0.1 * var(--p)));
   transform-origin: 30% 70%;
   will-change: transform;
 }
@@ -29,6 +35,11 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(to left, rgba(var(--wash), 0.9) 0%, rgba(var(--wash), 0.6) 32%, rgba(var(--wash), 0) 60%);
+}
+/* English reads left to right: mirror the photo so the text sits over the calm wall. */
+[dir="ltr"] .ph-bg img {
+  scale: -1 1;
+  transform-origin: 50% 70%; /* mirror around the centre so the photo still covers the stage */
 }
 [dir="ltr"] .ph-wash {
   background: linear-gradient(to right, rgba(var(--wash), 0.9) 0%, rgba(var(--wash), 0.6) 32%, rgba(var(--wash), 0) 60%);
@@ -78,7 +89,12 @@
     transform-origin: 50% 100%;
   }
   .ph-wash,
-  [dir="ltr"] .ph-wash {
+  /* English reads left to right: mirror the photo so the text sits over the calm wall. */
+[dir="ltr"] .ph-bg img {
+  scale: -1 1;
+  transform-origin: 50% 70%; /* mirror around the centre so the photo still covers the stage */
+}
+[dir="ltr"] .ph-wash {
     background: linear-gradient(to bottom, rgba(var(--wash), 0.92) 0%, rgba(var(--wash), 0.7) 30%, rgba(var(--wash), 0) 55%);
   }
   .ph-copy {
@@ -96,7 +112,8 @@
   }
   .ph-stage {
     position: relative;
-    height: min(100svh, 900px);
+    top: 0;
+    height: min(calc(100svh - var(--hdr)), 900px);
   }
   .ph-bg img,
   .ph-text {
