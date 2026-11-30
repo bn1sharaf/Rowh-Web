@@ -44,7 +44,7 @@ After changing `prisma/schema.prisma`, run `npm run db:migrate -- --name what-ch
 | `AUTH_SECRET` | Signs admin sessions. At least 32 random characters (`openssl rand -hex 32`). |
 | `BLOB_READ_WRITE_TOKEN` | Set by Vercel when a Blob store is connected. Dashboard photo uploads then go to Vercel Blob. |
 | `UPLOAD_DIR` | Without Blob: folder for dashboard photo uploads. Keep it outside the code folder so deploys don't remove it. |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Optional. On deploy, creates the first owner account if no dashboard account exists yet. Never changes an existing account. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Optional. On every deploy, makes sure this owner account exists with this password (creates it, or resets the password). Remove `ADMIN_PASSWORD` after signing in so a password changed in the dashboard is kept. |
 
 ## Deploying on Vercel
 
@@ -52,7 +52,7 @@ After changing `prisma/schema.prisma`, run `npm run db:migrate -- --name what-ch
 2. **Storage → Create Database → Neon (Postgres)**, connected to the project for every environment. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 3. **Storage → Create → Blob**, connected the same way, so photos uploaded from the dashboard are kept. Vercel's own disk is wiped on every deploy.
 4. Add `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, and for the first deploy `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
-5. Deploy. Vercel runs `npm run vercel-build`, which applies migrations, loads the starting catalogue into an empty database, creates the first owner account if needed, then builds.
+5. Deploy. Vercel runs `npm run vercel-build`, which applies migrations, loads the starting catalogue into an empty database, makes sure the `ADMIN_EMAIL` owner account exists, then builds.
 
 On another host, run `npm run db:deploy` before `npm run build`, and either connect Vercel Blob or give `UPLOAD_DIR` a persistent disk.
 
