@@ -26,13 +26,34 @@ export type PricedLine = {
   problem: null | "unavailable" | "stock";
 };
 
+export type CouponError = "invalid" | "expired" | "minOrder" | "used";
+
 export type PricedCart = {
   lines: PricedLine[];
   subtotal: number;
   shippingFee: number;
   freeShippingThreshold: number;
+  discount: number;
+  coupon: { code: string; label: string } | null;
+  couponError: CouponError | null;
+  couponMinOrder: number;
   total: number;
 };
+
+/** Checks a coupon against the cart subtotal. Returns the discount in halalas or why it can't be used. */
+export async function evaluateCoupon(code: string | null | undefined, subtotal: number) {
+  const c = code?.trim().toUpperCase();
+  if (!c) return { discount: 0, coupon: null, error: null as CouponError | null, minOrder: 0 };
+  const row = await prisma.coupon.findUnique({ where: { code: c } });
+  if (!row || !row.active) return { discount: 0, coupon: null, error: "invalid" as const, minOrder: 0 };
+  if (row.expiresAt && row.expiresAt < new Date()) return { discount: 0, coupon: null, error: "expired" as const, minOrder: 0 };
+  if (row.usageLimit != null && row.usedCount >= row.usageLimit) return { discount: 0, coupon: null, error: "used" as const, minOrder: 0 };
+  if (subtotal < row.minOrder) return { discount: 0, coupon: null, error: "minOrder" as const, minOrder: row.minOrder };
+  const raw = row.type === "PERCENT" ? Math.round((subtotal * Math.min(100, row.value)) / 100) : row.value;
+  const discount = Math.max(0, Math.min(subtotal, raw));
+  const label = row.type === "PERCENT" ? `${row.value}%` : "";
+  return { discount, coupon: { code: row.code, label, id: row.id }, error: null, minOrder: row.minOrder };
+}
 
 export function lineKey(l: { productId: string; variantId?: string | null; embroideryName?: string | null }) {
   return [l.productId, l.variantId ?? "", (l.embroideryName ?? "").trim()].join("|");
@@ -42,7 +63,7 @@ export function lineKey(l: { productId: string; variantId?: string | null; embro
  * Prices a cart from the database. Prices in the browser are never trusted:
  * the cart page, checkout and order creation all go through this function.
  */
-export async function priceCart(input: CartLineInput[], locale: Locale): Promise<PricedCart> {
+export async function priceCart(input: CartLineInput[], locale: Locale, couponCode?: string | null): Promise<PricedCart> {
   const lines = input
     .map((l) => cartLineSchema.safeParse(l))
     .filter((r) => r.success)
@@ -94,5 +115,16 @@ export async function priceCart(input: CartLineInput[], locale: Locale): Promise
   const settings = await getSettings();
   const subtotal = priced.filter((l) => !l.problem || l.problem === "stock").reduce((s, l) => s + l.lineTotal, 0);
   const shippingFee = shippingFor(subtotal, settings);
-  return { lines: priced, subtotal, shippingFee, freeShippingThreshold: settings.freeShippingThreshold, total: subtotal + shippingFee };
+  const c = await evaluateCoupon(couponCode, subtotal);
+  return {
+    lines: priced,
+    subtotal,
+    shippingFee,
+    freeShippingThreshold: settings.freeShippingThreshold,
+    discount: c.discount,
+    coupon: c.coupon ? { code: c.coupon.code, label: c.coupon.label } : null,
+    couponError: c.error,
+    couponMinOrder: c.minOrder,
+    total: subtotal - c.discount + shippingFee,
+  };
 }

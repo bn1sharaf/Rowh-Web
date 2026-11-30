@@ -8,7 +8,7 @@ import { setLocaleAction } from "@/app/actions";
 import { IconBag, IconClose, IconMenu, IconSearch } from "./icons";
 import { useCart, useLocale } from "./providers";
 
-export function Header() {
+export function Header({ logo }: { logo: string | null }) {
   const { locale, t } = useLocale();
   const { count, ready } = useCart();
   const router = useRouter();
@@ -62,7 +62,7 @@ export function Header() {
         </div>
 
         <Link href="/" className="justify-self-center lg:justify-self-start" aria-label={locale === "ar" ? "روح، الصفحة الرئيسية" : "Rowh home"}>
-          <Image src="/brand/logo-plum.png" alt={locale === "ar" ? "روح" : "Rowh"} width={1120} height={1012} priority className="h-11 w-auto md:h-14" />
+          <Image src={logo ?? "/brand/logo-plum.png"} alt={locale === "ar" ? "روح" : "Rowh"} width={1120} height={1012} priority className="h-11 w-auto md:h-14" />
         </Link>
 
         <nav aria-label={t.nav.menu} className="hidden lg:block">

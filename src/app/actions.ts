@@ -6,14 +6,14 @@ import { getLocale } from "@/lib/i18n/server";
 import { priceCart, type PricedCart } from "@/lib/pricing";
 import { checkoutSchema, normaliseSaudiPhone, type CartLineInput } from "@/lib/validation";
 
-export async function priceCartAction(lines: CartLineInput[]): Promise<PricedCart> {
+export async function priceCartAction(lines: CartLineInput[], couponCode?: string | null): Promise<PricedCart> {
   const locale = await getLocale();
-  return priceCart(Array.isArray(lines) ? lines.slice(0, 50) : [], locale);
+  return priceCart(Array.isArray(lines) ? lines.slice(0, 50) : [], locale, typeof couponCode === "string" ? couponCode.slice(0, 40) : null);
 }
 
 export type CreateOrderResult =
   | { ok: true; orderId: string; number: string }
-  | { ok: false; fieldErrors?: Record<string, string>; error?: "generic" | "empty" | "unavailable" | "stock"; productName?: string };
+  | { ok: false; fieldErrors?: Record<string, string>; error?: "generic" | "empty" | "unavailable" | "stock" | "coupon"; productName?: string };
 
 function orderNumber() {
   const d = new Date();
@@ -22,13 +22,19 @@ function orderNumber() {
   return `RW-${ymd}-${rand}`;
 }
 
+class CouponError extends Error {
+  constructor() {
+    super("coupon");
+  }
+}
+
 class StockError extends Error {
   constructor(public productName: string) {
     super("stock");
   }
 }
 
-export async function createOrderAction(input: { lines: CartLineInput[]; customer: unknown }): Promise<CreateOrderResult> {
+export async function createOrderAction(input: { lines: CartLineInput[]; customer: unknown; couponCode?: string | null }): Promise<CreateOrderResult> {
   const locale = await getLocale();
   const parsed = checkoutSchema.safeParse(input.customer);
   if (!parsed.success) {
@@ -39,10 +45,12 @@ export async function createOrderAction(input: { lines: CartLineInput[]; custome
   const customer = parsed.data;
   const phone = normaliseSaudiPhone(customer.phone)!;
 
-  const cart = await priceCart(Array.isArray(input.lines) ? input.lines.slice(0, 50) : [], locale);
+  const couponCode = typeof input.couponCode === "string" && input.couponCode.trim() ? input.couponCode.trim().slice(0, 40) : null;
+  const cart = await priceCart(Array.isArray(input.lines) ? input.lines.slice(0, 50) : [], locale, couponCode);
   if (!cart.lines.length) return { ok: false, error: "empty" };
   const bad = cart.lines.find((l) => l.problem);
   if (bad) return { ok: false, error: bad.problem!, productName: bad.name };
+  if (couponCode && cart.couponError) return { ok: false, error: "coupon" };
 
   try {
     const order = await prisma.$transaction(async (tx) => {
@@ -54,15 +62,33 @@ export async function createOrderAction(input: { lines: CartLineInput[]; custome
         if (res.count !== 1) throw new StockError(l.name);
         await tx.product.update({ where: { id: l.productId }, data: { soldCount: { increment: l.quantity } } });
       }
+      if (cart.coupon) {
+        // Count the use atomically, respecting the usage limit.
+        const c = await tx.coupon.findUnique({ where: { code: cart.coupon.code } });
+        const used = await tx.coupon.updateMany({
+          where: { code: cart.coupon.code, ...(c?.usageLimit != null ? { usedCount: { lt: c.usageLimit } } : {}) },
+          data: { usedCount: { increment: 1 } },
+        });
+        if (used.count !== 1) throw new CouponError();
+      }
+      const customerRow = await tx.customer.upsert({
+        where: { phone },
+        update: { name: customer.customerName, city: customer.city, district: customer.district, address: customer.address },
+        create: { phone, name: customer.customerName, city: customer.city, district: customer.district, address: customer.address },
+      });
       for (let attempt = 0; ; attempt++) {
         const number = orderNumber();
         const exists = await tx.order.findUnique({ where: { number }, select: { id: true } });
         if (exists && attempt < 5) continue;
-        return tx.order.create({
+        const created = await tx.order.create({
           data: {
             number,
             status: "NEW",
             paymentMethod: "COD",
+            customerId: customerRow.id,
+            discount: cart.discount,
+            couponCode: cart.coupon?.code ?? null,
+            history: { create: { status: "NEW", note: "طلب جديد من المتجر", by: "system" } },
             customerName: customer.customerName,
             phone,
             city: customer.city,
@@ -92,11 +118,22 @@ export async function createOrderAction(input: { lines: CartLineInput[]; custome
             },
           },
         });
+        // Inventory history: one line per reserved item.
+        for (const l of cart.lines) {
+          const resulting = l.variantId
+            ? ((await tx.productVariant.findUnique({ where: { id: l.variantId }, select: { stock: true } }))?.stock ?? 0)
+            : ((await tx.product.findUnique({ where: { id: l.productId }, select: { stock: true } }))?.stock ?? 0);
+          await tx.stockAdjustment.create({
+            data: { productId: l.productId, variantId: l.variantId, change: -l.quantity, resulting, reason: `طلب ${number}`, by: "system" },
+          });
+        }
+        return created;
       }
     });
     return { ok: true, orderId: order.id, number: order.number };
   } catch (e) {
     if (e instanceof StockError) return { ok: false, error: "stock", productName: e.productName };
+    if (e instanceof CouponError) return { ok: false, error: "coupon" };
     console.error("createOrder failed", e);
     return { ok: false, error: "generic" };
   }

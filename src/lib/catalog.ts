@@ -121,12 +121,12 @@ export async function listProducts(f: ListingFilters, locale: Locale) {
     const q = f.q.trim();
     and.push({
       OR: [
-        { nameAr: { contains: q } },
-        { nameEn: { contains: q } },
-        { shortAr: { contains: q } },
-        { shortEn: { contains: q } },
-        { keywords: { contains: q } },
-        { sku: { contains: q } },
+        { nameAr: { contains: q, mode: "insensitive" } },
+        { nameEn: { contains: q, mode: "insensitive" } },
+        { shortAr: { contains: q, mode: "insensitive" } },
+        { shortEn: { contains: q, mode: "insensitive" } },
+        { keywords: { contains: q, mode: "insensitive" } },
+        { sku: { contains: q, mode: "insensitive" } },
       ],
     });
   }

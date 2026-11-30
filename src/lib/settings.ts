@@ -13,6 +13,12 @@ export type StoreSettings = {
   freeShippingThreshold: number;
   deliveryInfoAr: string;
   deliveryInfoEn: string;
+  contactEmail: string;
+  heroTitleAr: string;
+  heroTitleEn: string;
+  heroBodyAr: string;
+  heroBodyEn: string;
+  logoUrl: string;
 };
 
 const defaults: StoreSettings = {
@@ -27,6 +33,12 @@ const defaults: StoreSettings = {
   freeShippingThreshold: 0,
   deliveryInfoAr: "",
   deliveryInfoEn: "",
+  contactEmail: "",
+  heroTitleAr: "",
+  heroTitleEn: "",
+  heroBodyAr: "",
+  heroBodyEn: "",
+  logoUrl: "",
 };
 
 /** Store-wide settings, editable from the admin dashboard (Setting table). */
@@ -47,4 +59,10 @@ export function shippingFor(subtotal: number, s: Pick<StoreSettings, "shippingFe
   if (subtotal <= 0) return 0;
   if (s.freeShippingThreshold > 0 && subtotal >= s.freeShippingThreshold) return 0;
   return s.shippingFee;
+}
+
+export async function lowStockThreshold() {
+  const row = await prisma.setting.findUnique({ where: { key: "lowStockThreshold" } });
+  const n = Number(row?.value);
+  return Number.isFinite(n) && n >= 0 ? n : 3;
 }

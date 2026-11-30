@@ -8,6 +8,7 @@ import { CompactLines, Totals } from "@/components/order-summary";
 import { useLocale } from "@/components/providers";
 import { usePricedCart } from "@/components/use-priced-cart";
 import { IconCash } from "@/components/icons";
+import { formatPrice } from "@/lib/money";
 
 const CITIES_AR = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "تبوك", "بريدة", "عنيزة", "حائل", "أبها", "خميس مشيط", "جازان", "نجران", "الجبيل", "ينبع", "القطيف", "الباحة", "سكاكا", "عرعر"];
 const CITIES_EN = ["Riyadh", "Jeddah", "Makkah", "Madinah", "Dammam", "Khobar", "Dhahran", "Al Ahsa", "Taif", "Tabuk", "Buraydah", "Unaizah", "Hail", "Abha", "Khamis Mushait", "Jazan", "Najran", "Jubail", "Yanbu", "Qatif", "Al Baha", "Sakaka", "Arar"];
@@ -16,7 +17,9 @@ type Field = "customerName" | "phone" | "city" | "district" | "address" | "notes
 
 export function CheckoutForm() {
   const { locale, t } = useLocale();
-  const { cart, priced, loading } = usePricedCart();
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<string | null>(null);
+  const { cart, priced, loading } = usePricedCart(coupon);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -66,7 +69,7 @@ export function CheckoutForm() {
       return;
     }
     start(async () => {
-      const res = await createOrderAction({ lines: cart.asInput(), customer: data });
+      const res = await createOrderAction({ lines: cart.asInput(), customer: data, couponCode: priced?.coupon?.code ?? null });
       if (res.ok) {
         cart.clear();
         router.replace(`/order/${res.orderId}`);
@@ -78,6 +81,7 @@ export function CheckoutForm() {
         setErrors(fe);
       } else if (res.error === "stock") setFormError(t.checkout.errors.stock(res.productName ?? ""));
       else if (res.error === "unavailable") setFormError(t.checkout.errors.unavailable);
+      else if (res.error === "coupon") setFormError(t.checkout.errors.coupon);
       else setFormError(t.checkout.errors.generic);
     });
   };
@@ -179,6 +183,39 @@ export function CheckoutForm() {
             <>
               <CompactLines priced={priced} />
               <div className="mt-2 border-t border-line pt-4">
+                {priced.coupon ? (
+                  <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-[#e4ebdc] px-3 py-2 text-sm text-sage">
+                    <span>{t.cart.couponApplied(priced.coupon.code)}</span>
+                    <button type="button" className="underline underline-offset-4" onClick={() => { setCoupon(null); setCouponInput(""); }}>
+                      {t.cart.couponRemove}
+                    </button>
+                  </div>
+                ) : (
+                  <form
+                    className="mb-4"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setCoupon(couponInput.trim() || null);
+                    }}
+                  >
+                    <label htmlFor="coupon" className="mb-2 block text-sm text-muted">
+                      {t.cart.coupon}
+                    </label>
+                    <div className="flex gap-2">
+                      <input id="coupon" dir="ltr" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder={t.cart.couponPlaceholder} className="field min-h-11 flex-1 uppercase" aria-describedby="coupon-err" autoComplete="off" />
+                      <button className="btn btn-outline min-h-11 px-4 text-sm" disabled={!couponInput.trim() || loading}>
+                        {t.cart.couponApply}
+                      </button>
+                    </div>
+                    <p id="coupon-err" role="alert" className="mt-1 min-h-5 text-sm text-[#b4424f]">
+                      {coupon && priced.couponError
+                        ? priced.couponError === "minOrder"
+                          ? t.cart.couponErrors.minOrder(formatPrice(priced.couponMinOrder, locale))
+                          : t.cart.couponErrors[priced.couponError]
+                        : ""}
+                    </p>
+                  </form>
+                )}
                 <Totals priced={priced} />
               </div>
             </>

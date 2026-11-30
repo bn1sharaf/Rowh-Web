@@ -18,6 +18,7 @@ export async function Footer() {
     { href: "/info/shipping", label: t.footer.shipping },
     { href: "/info/returns", label: t.footer.returns },
     { href: "/info/privacy", label: t.footer.privacy },
+    { href: "/info/terms", label: t.footer.terms },
   ];
   return (
     <footer className="mt-24 bg-plum-900 text-plum-100">
@@ -45,6 +46,13 @@ export async function Footer() {
                   <a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-paper">
                     <IconInstagram width={18} height={18} /> {t.footer.instagram}
                     <span dir="ltr" className="text-plum-100/60">@{s.instagram}</span>
+                  </a>
+                </li>
+              )}
+              {s.contactEmail && (
+                <li>
+                  <a href={`mailto:${s.contactEmail}`} className="hover:text-paper" dir="ltr">
+                    {s.contactEmail}
                   </a>
                 </li>
               )}
