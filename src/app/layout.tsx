@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Aref_Ruqaa, Readex_Pro, Reem_Kufi } from "next/font/google";
+import { Aref_Ruqaa, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { getDictionary } from "@/lib/i18n/server";
 import { jsonLd, siteUrl } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
 import "./globals.css";
 
-const readex = Readex_Pro({ subsets: ["arabic", "latin"], variable: "--font-readex", display: "swap" });
-const reem = Reem_Kufi({ subsets: ["arabic", "latin"], variable: "--font-reem", display: "swap" });
+// One plain typeface for the whole site; Aref Ruqaa is kept only for the embroidered-name preview.
+const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-plex", display: "swap" });
 const ruqaa = Aref_Ruqaa({ subsets: ["arabic", "latin"], weight: ["400", "700"], variable: "--font-ruqaa", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     sameAs: [settings.instagram && `https://instagram.com/${settings.instagram}`, settings.tiktok && `https://www.tiktok.com/@${settings.tiktok}`].filter(Boolean),
   };
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${readex.variable} ${reem.variable} ${ruqaa.variable}`}>
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${plex.variable} ${ruqaa.variable}`}>
       <body className="min-h-dvh antialiased">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[70] focus:rounded-full focus:bg-paper focus:px-4 focus:py-2">
           {t.nav.skip}

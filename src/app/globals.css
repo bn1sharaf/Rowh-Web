@@ -24,9 +24,9 @@
   --color-muted: #6f5d68;
   --color-line: #e6dbd8;
 
-  --font-display: var(--font-reem), var(--font-readex), system-ui, sans-serif;
-  --font-sans: var(--font-readex), system-ui, sans-serif;
-  --font-thread: var(--font-ruqaa), var(--font-reem), serif;
+  --font-display: var(--font-plex), system-ui, sans-serif;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-thread: var(--font-ruqaa), var(--font-plex), serif;
 
   --radius-arch: 999px 999px 0 0;
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -53,10 +53,14 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 500;
-    line-height: 1.3;
+    font-weight: 600;
+    line-height: 1.35;
     color: var(--color-plum-900);
     text-wrap: balance;
+  }
+  /* Headings set in the site font read as headings through weight, not a second typeface. */
+  .font-display {
+    font-weight: 600;
   }
   p {
     text-wrap: pretty;
