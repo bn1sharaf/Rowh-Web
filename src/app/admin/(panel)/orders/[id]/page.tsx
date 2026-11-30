@@ -123,7 +123,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         <div className="space-y-6">
           {can(admin.role, "orders.update") && (
             <Panel title="تغيير الحالة">
-              <ActionForm key={order.status} action={updateOrderStatus} className="space-y-3">
+              <ActionForm action={updateOrderStatus} className="space-y-3">
                 <input type="hidden" name="id" value={order.id} />
                 <select name="status" defaultValue={order.status} className="field" aria-label="الحالة">
                   {ORDER_STATUSES.map((s) => (
