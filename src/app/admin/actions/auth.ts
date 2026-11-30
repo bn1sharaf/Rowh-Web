@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { timingSafeEqual } from "crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/components/admin/forms";
@@ -13,6 +14,20 @@ import { fail, ok, str } from "./util";
 let dummyHash: string | null = null;
 const getDummyHash = async () => (dummyHash ??= await bcrypt.hash("not-a-real-password", 12));
 
+function sameText(a: string, b: string) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+/** True when the typed email and password are the ADMIN_EMAIL / ADMIN_PASSWORD set on the host. */
+function matchesEnvOwner(email: string, password: string) {
+  const envEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const envPassword = process.env.ADMIN_PASSWORD;
+  if (!envEmail || !envPassword || envPassword.trim().length < 10 || email !== envEmail) return false;
+  return sameText(password, envPassword) || sameText(password.trim(), envPassword.trim());
+}
+
 export async function login(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const email = str(fd, "email").toLowerCase();
   const password = String(fd.get("password") ?? "");
@@ -20,14 +35,45 @@ export async function login(_: ActionResult | null, fd: FormData): Promise<Actio
   if (!rateLimit(`login:${ip}`, 10, 15 * 60_000) || !rateLimit(`login:${email}`, 5, 15 * 60_000)) {
     return { ok: false, error: "محاولات كثيرة. انتظري ١٥ دقيقة ثم حاولي مجدداً.", at: Date.now() };
   }
-  const user = await prisma.adminUser.findUnique({ where: { email } });
-  // Always run bcrypt so response time doesn't reveal whether the email exists.
-  const valid = await bcrypt.compare(password, user?.passwordHash ?? (await getDummyHash()));
-  if (!user || !valid || !user.active) return { ok: false, error: "البريد أو كلمة المرور غير صحيحة.", at: Date.now() };
   const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 32) {
+  if (!secret || secret.trim().length < 32) {
     console.error("login: AUTH_SECRET is missing or shorter than 32 characters");
     return { ok: false, error: "الدخول غير مُعدّ على الخادم بعد: أضيفي AUTH_SECRET (٣٢ حرفاً على الأقل) في Vercel ثم أعيدي النشر.", at: Date.now() };
+  }
+  let user = await prisma.adminUser.findUnique({ where: { email } });
+  // Always run bcrypt so response time doesn't reveal whether the email exists.
+  let valid = await bcrypt.compare(password, user?.passwordHash ?? (await getDummyHash()));
+  if (!valid && matchesEnvOwner(email, password)) {
+    // The owner from ADMIN_EMAIL / ADMIN_PASSWORD can always get in, even if the deploy step
+    // that creates the account didn't run or ran against another database.
+    const passwordHash = await bcrypt.hash(password, 12);
+    user = await prisma.adminUser.upsert({
+      where: { email },
+      update: { passwordHash, active: true, role: "OWNER" },
+      create: { email, name: process.env.ADMIN_NAME || "Owner", passwordHash, role: "OWNER" },
+    });
+    valid = true;
+  }
+  if (!user || !valid || !user.active) {
+    // Before any account exists there is nothing to protect, so say what is missing.
+    if ((await prisma.adminUser.count()) === 0) {
+      const hasEnv = Boolean(process.env.ADMIN_EMAIL?.trim() && process.env.ADMIN_PASSWORD?.trim());
+      return {
+        ok: false,
+        error: hasEnv
+          ? "لا يوجد حساب بعد. اكتبي البريد وكلمة المرور كما في ADMIN_EMAIL و ADMIN_PASSWORD في Vercel تماماً."
+          : "لا يوجد حساب بعد، وهذا النشر لا يرى ADMIN_EMAIL و ADMIN_PASSWORD. فعّليهما لبيئة Preview في Vercel ثم أعيدي النشر.",
+        at: Date.now(),
+      };
+    }
+    const envMissing = !process.env.ADMIN_EMAIL?.trim() || !process.env.ADMIN_PASSWORD?.trim();
+    return {
+      ok: false,
+      error: envMissing
+        ? "البريد أو كلمة المرور غير صحيحة. (هذا النشر لا يرى ADMIN_EMAIL و ADMIN_PASSWORD من Vercel.)"
+        : "البريد أو كلمة المرور غير صحيحة.",
+      at: Date.now(),
+    };
   }
   await prisma.adminUser.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await createSession(user);
